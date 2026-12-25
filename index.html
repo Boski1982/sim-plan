@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5l1Bv33bD8dzTXd/HSsQwYWChJDwrH+nqYaPJwtacHU='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NWwzU0KRoQPUQhEyhzABbhGGzPXWScViDrA2Gecve7k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +83,6 @@ ol.i{padding-left:22px;margin:0 0 12px}ol.i li{margin-bottom:8px}
  <li>Jedna cena na produkt, bez podziału na jakość. Lepsza jakość może być warta więcej.</li>
  <li>Administracja to dopłata do pensji. Rośnie o 1/170 z każdym poziomem budynku ponad pierwszy, a dyrektorzy ją obniżają.</li>
  <li>Ulepszenie z poziomu 10 na 11 kosztuje 10 razy tyle co pierwszy poziom i trwa 10 razy dłużej. W tym czasie budynek stoi.</li>
- <li>Roboty obniżają pensje o 3%. Liczbę robotów biorę z encyklopedii gry, a ich cenę ze średnich z giełdy.</li>
  <li>Ceny: gra Sim Companies. Historia cen, fazy i tempo produkcji: Simco Tools. Strona nie jest powiązana z twórcami gry.</li></ul></div></details></section>
 </main>
 <script>{
@@ -154,6 +153,8 @@ const link=(h,t,kl='')=>`<a class="g ${kl}" href="${h}" target="gra">${t}</a>`,a
 function kupno(L){const o={};L.forEach(x=>x.o.kup.forEach(([i,q])=>o[i]=(o[i]||0)+q));return Object.entries(o).map(([k,q])=>({k:+k,q,v:q*P()[k]})).sort((a,z)=>z.v-a.v)}
 // ---------- ulepszenia: nowe poziomy i roboty ----------
 const cegly=()=>4*P()[101]+55*P()[102]+16*P()[108]+P()[111];
+// właściciel nie chce robotów, bo budynku z robotami nie da się ulepszać; true włącza je z powrotem
+const ROBOTY=false;
 // roboty na jeden poziom budynku, z encyklopedii gry; inne typy liczone z tej samej zależności od pensji
 const ROB={35:20,42:26,39:17,40:11,44:11,45:24,48:20,20:24},robN=b=>{const s=D.B[b.b].s;return LAB.includes(b.b)?0:(ROB[b.b]??(s>=.8&&s<=1.5?Math.round(21.43*s-6.14):0))*b.l};
 const rob=n=>`${nf(n)} ${odm(n,'robot','roboty','robotów')}`;
@@ -161,7 +162,7 @@ const robP=q=>W.roboty?.[q]||[P()[114],936,959,964,967,969,1161,1600,1780,1960][
 function inwestycje(){
  const wl=S.b.filter(b=>D.B[b.b]&&!SEZ.includes(b.b)),lv=wl.reduce((s,b)=>s+b.l,0),suma=wl.reduce((s,b)=>s+placa(b),0),krok=lv>1?S.adm/100/(lv-1):0,mag=magazynTeraz();
  const L=wl.map(b=>{const o=naj(b,24,mag)[0],zh=o?o.zysk/o.H:0,[u,t]=W.budowa.v[b.b]||[D.B[b.b].u,3],koszt=b.l*u*cegly(),g=b.l*t,plus=zh/b.l-suma*krok,x={b,o,zh,koszt,g,plus,dni:plus>0?(koszt+zh*g)/plus/24:Infinity,wklad:zh-b.l*krok*(suma-placa(b))};
-  if(o&&produkuje(b)&&!b.rob&&robN(b)&&o.zysk/o.przych>=.03){x.rn=robN(b);x.rq=Math.floor(b.l/4);x.rk=x.rn*robP(x.rq);x.osz=wage(b)*.03;x.rd=(x.rk+zh*g)/x.osz/24}return x});
+  if(ROBOTY&&o&&produkuje(b)&&!b.rob&&robN(b)&&o.zysk/o.przych>=.03){x.rn=robN(b);x.rq=Math.floor(b.l/4);x.rk=x.rn*robP(x.rq);x.osz=wage(b)*.03;x.rd=(x.rk+zh*g)/x.osz/24}return x});
  return{L,lv,suma,krok,R:L.filter(x=>x.rn).sort((a,z)=>a.rd-z.rd)}}
 // ---------- rysowanie ----------
 function draw(){
@@ -303,7 +304,7 @@ function sprzedaj(nad){
   return`<div class="k"><div class="t"><b>${esc(nm(x.k))}</b><strong>${kr(x.v)}</strong></div><p class="kl">Wystaw ${nf(ladna(x.f))} szt. po ${pr(P()[x.k])}.</p><p class="c">${kiedy}${cz>1?` Rynek kupuje dziennie ok. ${nf(ladna(c.o))} szt., więc rozłóż to na ${cz} ${odm(cz,'część','części','części')}.`:''}${x.c&&x.n<x.c?` Dostaniesz ${pr(x.n)} za sztukę, a kosztowała Cię ${pr(x.c)}.`:''}</p><div class="zo c"><span>Masz ${nf(x.q)}, zostanie ${nf(Math.max(0,x.q-ladna(x.f)))}</span>${link(gielda(x.k),'Zobacz giełdę')}</div></div>`}).join(''))}
 function rozbuduj({L,suma,krok,R}){
  const M={};L.filter(x=>x.dni<Infinity).sort((a,z)=>a.dni-z.dni).forEach(x=>M[x.b.b]||=x);const T=Object.values(M).sort((a,z)=>a.dni-z.dni),n=T[0],r=R[0],wy=wykorzystanie(),dn=x=>x>999?'ponad 999 dni':`${nf(x)} dni`;
- wpisz('gtot',!L.length?'Najpierw wczytaj firmę w zakładce Firma.':`${r?`<b>Najlepiej kup roboty do budynku ${esc(bud(r.b))}.</b> Zwrócą się po ok. ${nf(r.rd)} dniach ciągłej pracy. `:''}${n&&n.dni<=60?`Warto też podnieść poziom: ${esc(bud(n.b))}, zwrot po ok. ${dn(n.dni)}.`:`<b>Nowych poziomów dziś nie stawiaj.</b> ${n?`Najszybszy zwrot to ok. ${dn(n.dni)} (${esc(bud(n.b))}).`:'Żaden nie daje teraz zysku.'} Każdy nowy poziom podnosi administrację w całej firmie o ok. ${kr(suma*krok)} na godzinę.`}`);
+ wpisz('gtot',!L.length?'Najpierw wczytaj firmę w zakładce Firma.':`${r?`<b>Najlepiej kup roboty do budynku ${esc(bud(r.b))}.</b> Zwrócą się po ok. ${nf(r.rd)} dniach ciągłej pracy. `:''}${n&&n.dni<=60?`Warto też podnieść poziom: ${esc(bud(n.b))}, zwrot po ok. ${dn(n.dni)}.`:`${n?`<b>Najlepszy poziom do podniesienia: ${esc(bud(n.b))}.</b> Zwróci się po ok. ${dn(n.dni)}, więc to inwestycja na długo. Zrób to dopiero, gdy wszystkie budynki pracują, a gotówka leży wolna.`:'<b>Żaden nowy poziom nie daje teraz zysku.</b>'} Każdy nowy poziom podnosi administrację w całej firmie o ok. ${kr(suma*krok)} na godzinę.`}`);
  wpisz('robo',R.length?`<h2>Roboty</h2><p>Obniżają pensje w budynku o 3%, razem z administracją. Pokazuję tylko budynki, które mają zapas zysku. Potem budynek robi już tylko jeden produkt i nie da się go ulepszać. Przy demontażu odzyskasz tylko połowę robotów, w jakości Q0.${wy&&wy<.7?` Jeśli budynki dalej będą pracować tylko przez ${pc(wy)} czasu, zwrot potrwa ok. ${nf(1/wy,1)} raza dłużej.`:''}</p>${R.slice(0,14).map(x=>`<div class="k"><div class="t"><b>${esc(bud(x.b))}: ${esc(nm(x.o.k))}</b><strong>${dn(x.rd)}</strong></div><p class="c" style="margin:4px 0 0">${ROB[x.b.b]?'':'Ok. '}${rob(x.rn)} w jakości co najmniej Q${x.rq}, razem ok. ${kr(x.rk)}. Montaż ${ile(x.g)}. Potem oszczędzasz ${kr(x.osz*24)} na dobę.${x.rk>S.cash?' Nie masz na to gotówki.':''}</p></div>`).join('')}`:'');
  wpisz('grow',T.length?`<h2>Nowe poziomy</h2>${T.slice(0,5).map(x=>`<div class="k"><div class="t"><b>${esc(D.B[x.b.b].n)} ${x.b.l} → ${x.b.l+1}</b><strong>${dn(x.dni)}</strong></div><p class="c" style="margin:4px 0 0">Koszt ok. ${kr(x.koszt)}, budowa ${ile(x.g)}. Potem zarobisz więcej o ${kr(x.plus*24)} na dobę.${x.koszt>S.cash?' Nie masz na to gotówki.':''}</p></div>`).join('')}${(()=>{const zle=[...new Set(L.filter(x=>!(x.dni<Infinity)).map(x=>D.B[x.b.b].n))].filter(x=>!T.some(y=>D.B[y.b.b].n===x));return zle.length?`<p class="c">Nie ulepszaj wcale: ${zle.map(esc).join(', ')}. Dodatkowa administracja kosztuje więcej, niż daje nowy poziom.</p>`:''})()}`:'');
  const s=L.filter(x=>x.wklad<-300).sort((a,z)=>a.wklad-z.wklad).slice(0,3);
