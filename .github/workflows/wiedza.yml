@@ -1,0 +1,27 @@
+name: Wiedza o cyklach
+on:
+  schedule:
+    - cron: "35 0 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: wiedza
+  cancel-in-progress: false
+jobs:
+  zbierz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zbierz i zapisz na galezi wiedza
+        run: |
+          set -e
+          kod=0; git ls-remote --exit-code --heads origin wiedza >/dev/null || kod=$?
+          if [ "$kod" = 0 ]; then git fetch -q --depth=1 origin wiedza; git show FETCH_HEAD:wiedza.json > wiedza.json
+          elif [ "$kod" != 2 ]; then exit 1; fi
+          node wiedza.mjs wiedza.json
+          plik=$(git hash-object -w wiedza.json)
+          drzewo=$(printf '100644 blob %s\twiedza.json\n' "$plik" | git mktree)
+          zapis=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$drzewo" -m "Wiedza o grze")
+          git push -q --force origin "$zapis:refs/heads/wiedza"
