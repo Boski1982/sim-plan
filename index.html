@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C8bYHgOjoJoKSqOXxQWES6HKdqa737r3iTPbq5bAGHo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zt37S7TnmcjEJtY1szD2EbQ+/xaqAH14aSClBKSH5No='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -192,7 +192,7 @@ function opcjeSklep(b,H,mag){
  return(D.S[b.b]||[]).filter(k=>P()[k]).map(k=>{const moje=(mag[k]||0)>1,koszt=moje?Math.max(0,wew(k,mag)):P()[k],x=detal(b,k,koszt);if(!x)return null;
   const n=moje?Math.min(mag[k],x.h*Hm):x.h*Hm,g=n/x.h,w=wage(b)*g,zak=moje?0:n*P()[k];
   return{k,sklep:1,moje,cena:x.r,h:x.h,n,H:g,w,kup:moje?[]:[[k,n]],zak,wart:n*koszt,start:w+zak,zysk:x.zh*g,przych:n*x.r,we:[[k,n]],sez:false,udz:0}}).filter(Boolean).sort((a,z)=>z.zysk-a.zysk)}
-const wszystkie=(b,H,mag)=>produkuje(b)?opcje(b,H,mag):opcjeSklep(b,H,mag),warto=o=>o.zysk>0&&o.zysk>=o.start*.01,naj=(b,H,mag)=>wszystkie(b,H,mag).filter(warto);
+const wszystkie=(b,H,mag)=>produkuje(b)?opcje(b,H,mag):opcjeSklep(b,H,mag),warto=o=>o.zysk>0&&o.zysk>=o.start*.04,naj=(b,H,mag)=>wszystkie(b,H,mag).filter(warto);
 // ---------- plan: najpierw wolne budynki, tyle, na ile starcza gotówki ----------
 function plan(H){
  const mag=magazynTeraz(),bb=S.b.filter(czynny),wolne=bb.filter(wolny),zaj=bb.filter(b=>!wolny(b)).sort((a,z)=>a.r.e-z.r.e);
