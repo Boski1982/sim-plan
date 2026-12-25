@@ -1,0 +1,27 @@
+name: Ceny z gry
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ceny
+  cancel-in-progress: false
+jobs:
+  pobierz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pobierz i zapisz na galezi dane
+        run: |
+          set -e
+          kod=0; git ls-remote --exit-code --heads origin dane >/dev/null || kod=$?
+          if [ "$kod" = 0 ]; then git fetch -q --depth=1 origin dane; git show FETCH_HEAD:dane.json > dane.json
+          elif [ "$kod" != 2 ]; then exit 1; fi
+          node pobierz.mjs dane.json
+          plik=$(git hash-object -w dane.json)
+          drzewo=$(printf '100644 blob %s\tdane.json\n' "$plik" | git mktree)
+          zapis=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$drzewo" -m "Dane z gry")
+          git push -q --force origin "$zapis:refs/heads/dane"
