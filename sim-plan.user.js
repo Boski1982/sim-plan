@@ -46,10 +46,12 @@
 
   // ---------- w grze ----------
   const wez = (s, w = document) => [...w.querySelectorAll(s)];
+  const glowny = () => /company\/0\//.test((document.querySelector("#topmenu-profile") || { getAttribute() {} }).getAttribute("href") || "");
   function czytaj() {
-    const m = location.pathname.match(/\/(landscape|headquarters\/(?:overview|accounting|executives|warehouse)|b\/\d+|challenge\/[\w-]+)\/?$/);
+    const m = location.pathname.match(/\/(landscape|headquarters\/(?:overview|accounting|executives|warehouse)|b\/\d+)\/?$/);
     if (!m) return null;
     const pr = document.querySelector("#topmenu-profile");
+    if (!glowny()) return null; // świat wyzwań: zasady rankingu zabraniają automatów, więc nic tam nie czytamy
     const d = { v: 1, s: m[1], t: Date.now(), swiat: ((pr && pr.getAttribute("href")) || "").replace(/^.*company\/(\d+)\/.*$/, "$1"), kasa: (document.querySelector("#money-balance") || {}).innerText || "" };
     if (d.s === "landscape") {
       d.bud = wez('a[href*="/b/"]').map((a) => [a.getAttribute("href").replace(/^.*\/b\/(\d+).*$/, "$1"), a.innerText.trim(), wez("[aria-label]", a).map((x) => x.getAttribute("aria-label")).join("|"), wez("img[alt]", a).map((i) => i.alt).filter(Boolean).join("|")]);
@@ -59,8 +61,7 @@
     d.txt = (document.querySelector("#page") || document.body).innerText.slice(0, d.s === "headquarters/accounting" ? 20000 : 8000);
     return d.txt.length > 150 ? d : null;
   }
-  // każdy świat gry ma osobne miejsce, Magnaci bez przedrostka
-  const klucz = (d) => (d.swiat === "0" || d.s.startsWith("challenge") ? "" : d.swiat + ":") + d.s;
+  const klucz = (d) => d.s;
   const bezCzasu = (d) => JSON.stringify({ ...d, t: 0, txt: d.txt && d.txt.replace(/\d+:\d\d(:\d\d)?/g, ""), bud: d.bud && d.bud.map((x) => [x[0], x[1].replace(/\d+[a-z]+/g, ""), x[2].replace(/\d+/g, ""), x[3]]) });
   let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false;
   const wyslij = () => { try { if (okno && !okno.closed) okno.postMessage({ simplan: 1, zrodlo: "zakladka", d: Object.values(zebrane) }, PLAN_O); } catch { /* karta zamknięta */ } };
@@ -73,9 +74,9 @@
     box.textContent = "";
     if (zwin) { const b = maly("Plan", "#ff7a1a"); b.style.margin = "0"; b.onclick = () => { zwin = false; pokaz(); }; box.style.padding = "0"; box.append(b); return; }
     box.style.padding = "12px 14px";
-    const sw = (czytaj() || {}).swiat === "2" ? "2:" : "", swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = sw ? "Sim Plan: świat wyzwań" : "Sim Plan czyta firmę"; box.append(t);
-    for (const [s, n] of [[sw + "landscape", "Mapa"], [sw + "headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
+    const swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = glowny() ? "Sim Plan czyta firmę" : "Sim Plan czyta tylko Magnatów"; box.append(t);
+    for (const [s, n] of [["landscape", "Mapa"], ["headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
     const b = maly("Pokaż plan", "#c2560a"); b.onclick = () => { okno = window.open(PLAN, "simplan"); }; box.append(b);
     const z = maly("Zwiń", "#33475f"); z.onclick = () => { zwin = true; pokaz(); }; box.append(z);
   }
@@ -90,17 +91,14 @@
     if (GM) GM_setValue("dane", zebrane);
     wyslij(); pokaz();
   }
-  // ceny giełdy świata, w którym jesteś: najwyżej jedno publiczne zapytanie na 5,5 minuty
+  // ceny giełdy Magnatów: najwyżej jedno publiczne zapytanie na 5,5 minuty
   const kiedy = () => (GM ? GM_getValue("ceny_t", 0) : +localStorage.getItem("simplan-ceny") || 0);
   function pytajWGrze() {
-    const pr = document.querySelector("#topmenu-profile"), sw = /company\/2\//.test((pr && pr.getAttribute("href")) || "") ? 2 : 0;
-    if ((GM && !sw) || document.hidden || Date.now() - kiedy() < PRZERWA) return;
-    if (GM) GM_setValue("ceny_t", Date.now()); else localStorage.setItem("simplan-ceny", Date.now());
-    fetch(TICKER + sw + "/", { credentials: "omit" }).then((o) => o.json()).then((x) => {
-      const c = ceny(x, sw); if (c.length < (sw ? 5 : 50)) return;
-      if (GM) zebrane = GM_getValue("dane", {});
-      zebrane[sw ? "2:ceny" : "ceny"] = { v: 1, s: "ceny", t: Date.now(), swiat: String(sw), c };
-      if (GM) GM_setValue("dane", zebrane);
+    if (GM || !glowny() || document.hidden || Date.now() - kiedy() < PRZERWA) return;
+    localStorage.setItem("simplan-ceny", Date.now());
+    fetch(TICKER + "0/", { credentials: "omit" }).then((o) => o.json()).then((x) => {
+      const c = ceny(x, 0); if (c.length < 50) return;
+      zebrane.ceny = { v: 1, s: "ceny", t: Date.now(), swiat: "0", c };
       wyslij();
     }).catch(() => {});
   }
