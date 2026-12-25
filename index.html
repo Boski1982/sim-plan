@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NWwzU0KRoQPUQhEyhzABbhGGzPXWScViDrA2Gecve7k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Du5sVPZQ46/xPVFACNN++j0R8cBaRNVbxG78l54KGc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -61,7 +61,7 @@ ol.i{padding-left:22px;margin:0 0 12px}ol.i li{margin-bottom:8px}
 <details id="wyfo"><summary>Policz inny cel</summary><div><div class="e" style="border:0;padding:0"><label style="flex:2 1 200px">Produkt<select id="wyk"></select></label><label style="flex:1 1 110px">Ile sztuk<input id="wyn" type="number" min="1" inputmode="numeric"></label><label style="flex:1 1 200px">Firma<select id="wyf"><option value="w">w świecie wyzwań</option><option value="m">moja w Magnatach</option></select></label><label id="wytl" style="flex:1 1 190px" hidden>Termin (jeśli jest)<input id="wyt" type="datetime-local"></label></div>
 <div id="wyff"><h3>Moja firma w świecie wyzwań</h3><div class="e" style="border:0;padding:0"><label style="flex:1 1 140px">Gotówka, $<input id="wyc" type="number" min="0" inputmode="numeric"></label><label style="flex:1 1 140px">Ile razy szybszy czas<input id="wyx" type="number" min="1" step="0.1" inputmode="decimal"></label></div><div id="wyb"></div><div class="e"><label style="flex:1 1 200px">Dodaj budynek<select id="wyd"></select></label><button id="wya" class="g" type="button">Dodaj</button></div></div></div></details>
 <div id="wyw"></div></section>
-<section id="wydajnosc" role="tabpanel" hidden><h2>Wydajność i administracja</h2><div id="wydc"></div><h2>Koszty administracyjne</h2><div id="wyda"></div><h2>Budynki od najlepszego</h2><p class="c">Kwoty na godzinę, przy najlepszym produkcie na dziś.</p><div id="wydl"></div><h2>Surowce na dobę</h2><p class="c">Ile zrobisz i zużyjesz, gdy pracują wszystkie budynki, które zarabiają.</p><div class="k" id="wydb"></div></section>
+<section id="wydajnosc" role="tabpanel" hidden><h2>Wydajność i administracja</h2><div id="wydc"></div><h2>Plan a wynik</h2><div id="kontr"></div><h2>Koszty administracyjne</h2><div id="wyda"></div><h2>Budynki od najlepszego</h2><p class="c">Ile traci cała firma na każdej godzinie postoju tego budynku. Surowce, które robisz sam, liczę po Twoim koszcie, a nie po cenie z giełdy.</p><div id="wydl"></div><h2>Surowce na dobę</h2><p class="c">Co robisz dla siebie, co dokupujesz i co sprzedajesz przy tym planie.</p><div class="k" id="wydb"></div></section>
 <section id="sprzedaj" role="tabpanel" hidden><h2>Co sprzedać z magazynu</h2><p id="stot"></p><div id="sell"></div></section>
 <section id="rozbuduj" role="tabpanel" hidden><h2>Co się opłaca ulepszyć</h2><p id="gtot"></p><div id="robo"></div><div id="grow"></div><div id="slabe"></div></section>
 <section id="produkty" role="tabpanel" hidden><h2>Wszystkie produkty</h2><p>Kwota to zysk na godzinę z jednego poziomu budynku, z Twoją administracją i surowcami z giełdy. Kliknij produkt, a zobaczysz, z czego powstaje i do czego służy.</p><div class="e" style="border:0;padding:0 0 12px"><label style="flex:1 1 180px">Szukaj<input id="szuk" type="search" autocomplete="off"></label><label style="flex:1 1 180px">Budynek<select id="bld"><option value="">wszystkie</option></select></label></div><p class="c" id="ilep" role="status"></p><div id="list"></div></section>
@@ -117,6 +117,62 @@ const czynny=b=>D.B[b.b]&&(!SEZ.includes(b.b)||Date.now()<koniec(b)),produkuje=b
 const wolny=b=>!b.r||b.r.t==='wolny'||!(b.r.e>Date.now()),magazynTeraz=()=>Object.fromEntries(S.st.map(x=>[x.k,x.q]));
 const gotowe=()=>S.b.filter(b=>D.B[b.b]&&b.r?.k&&(b.r.o||(b.r.t==='prod'&&b.r.e<=Date.now()&&b.r.e>(S.z['headquarters/warehouse']||0))));
 const pozaSezonem=k=>{const m=new Date(),x=(m.getMonth()+1)*100+m.getDate();return k===146&&(x<903||x>=1114)};
+// ---------- cała firma naraz: łańcuchy, administracja, opłaty i transport ----------
+// maks c·x przy A·x<=b, x>=0, b>=0; zwraca wynik, x i ceny ograniczeń
+function simplex(A,b,c){const m=A.length,n=c.length,w=n+m+1,T=A.map((r,i)=>{const t=new Float64Array(w);r.forEach(([j,v])=>t[j]+=v);t[n+i]=1;t[w-1]=b[i]+1e-7*(i+1);return t}),z=new Float64Array(w),B=A.map((_,i)=>n+i);c.forEach((v,j)=>z[j]=-v);
+ for(let it=0;it<4000;it++){let e=-1,mi=-1e-9;for(let j=0;j<w-1;j++)if(z[j]<mi){mi=z[j];e=j}if(e<0)break;
+  let l=-1,q=Infinity;for(let i=0;i<m;i++)if(T[i][e]>1e-9){const x=T[i][w-1]/T[i][e];if(x<q){q=x;l=i}}if(l<0)return null;
+  const p=T[l],d=p[e];for(let j=0;j<w;j++)p[j]/=d;for(const t of [...T,z]){if(t===p)continue;const f=t[e];if(f)for(let j=0;j<w;j++)t[j]-=f*p[j]}B[l]=e}
+ const x=new Float64Array(n);B.forEach((j,i)=>{if(j<n)x[j]=T[i][w-1]});return{z:z[w-1],x,y:z.slice(n,w-1)}}
+// najlepszy podział doby każdego budynku; surowce własne albo z giełdy, nadwyżki na giełdę
+function calaFirma(bb,adm){const SK=1e5,V=[],wb=bb.map(()=>[]),wk={},cap=[];
+ const dod=(k,j,v)=>(wk[k]||=[]).push([j,v]);
+ bb.forEach((b,i)=>{const w=placa(b)*(1+adm/100)*24;
+  if(produkuje(b)){let L=D.R.filter(r=>r.b===b.b&&P()[r.k]&&r.i.every(([x])=>P()[x])&&!pozaSezonem(r.k)&&!r.s);if(MINE.includes(b.b)){const zn=L.filter(r=>b.ab?.[r.k]);if(zn.length)L=zn}if(b.rob&&b.rk)L=L.filter(r=>r.k===b.rk);
+   for(const r of L){const ab=MINE.includes(b.b)?(b.ab?.[r.k]||60)/100:1,n=24*hb(r.k)*b.l*ab*(b.c||100)/100*(1+(mod(r.k)?.s||0)/100)/(1-S.bon/100),j=V.push({i,k:r.k,n,w,c:-w})-1;wb[i].push([j,1]);dod(r.k,j,-n*P()[r.k]/SK);r.i.forEach(([x,q])=>dod(x,j,q*n*P()[x]/SK))}}
+  else for(const k of D.S[b.b]||[]){if(!P()[k])continue;const x=detal(b,k,P()[k]*.95);if(!x)continue;const n=x.h*24,j=V.push({i,k,n,w,sklep:1,cena:x.r,c:n*x.r-w})-1;wb[i].push([j,1]);dod(k,j,n*P()[k]/SK)}});
+ const G=Object.keys(wk).map(Number),A=wb.map(r=>r),R=wb.map(()=>1);
+ for(const k of G){const s=net(k);
+  if(wk[k].some(x=>x[1]<0)&&s>0){const j=V.push({k,sp:1,c:s/P()[k]*SK})-1;wk[k].push([j,1]);const o=W.rynek?.[k]?.o;if(o)cap.push([[[j,1]],o*.25*P()[k]/SK])}
+  if(wk[k].some(x=>x[1]>0)){const j=V.push({k,ku:1,c:-SK})-1;wk[k].push([j,-1])}
+  A.push(wk[k]);R.push(0)}
+ cap.forEach(([r,b])=>{A.push(r);R.push(b)});
+ const o=simplex(A,R,V.map(v=>v.c/SK));if(!o)return{zysk:0,prace:[],y:{},bud:bb.map(()=>0),kup:{},spr:{},rob:{},uz:{}};
+ const wyn={zysk:o.z*SK,prace:[],y:{},bud:bb.map((_,i)=>o.y[i]*SK),kup:{},spr:{},rob:{},uz:{}};
+ G.forEach((k,g)=>wyn.y[k]=Math.min(P()[k],Math.max(net(k),o.y[bb.length+g]*P()[k])));
+ V.forEach((v,j)=>{const x=o.x[j];if(x<.004)return;if(v.sp)wyn.spr[v.k]=x*SK/P()[v.k];else if(v.ku)wyn.kup[v.k]=x*SK/P()[v.k];else{wyn.prace.push({b:bb[v.i],k:v.k,u:Math.min(1,x),n:v.n*x,sklep:v.sklep,cena:v.cena,w:v.w*x});if(!v.sklep){wyn.rob[v.k]=(wyn.rob[v.k]||0)+v.n*x;rec[v.k].i.forEach(([s,q])=>(wyn.uz[s]||=[]).push([v.k,q*v.n*x]))}else(wyn.uz[v.k]||=[]).push([null,v.n*x,v.i])}});
+ return wyn}
+let pamF={k:'',v:null};
+const stale=()=>S.b.filter(b=>D.B[b.b]&&!SEZ.includes(b.b));
+function FIRMA(){const k=JSON.stringify([S.b.map(b=>[b.b,b.l,b.c,b.ab,b.rob,b.rk]),S.adm,S.bon,S.sb,S.q,at(),W.at,faza(),S.w]);if(pamF.k!==k){pamF={k,v:S.b.length?calaFirma(stale(),S.adm):{zysk:0,prace:[],y:{},bud:[],kup:{},spr:{},rob:{},uz:{}},i:null};}return pamF.v}
+// ile wart jest dla firmy towar: cena zakupu, gdy sama go zużyje, inaczej kwota ze sprzedaży. Gdy zapas starczy na 3 dni, liczy się sprzedaż
+const wew=(k,mag)=>{const F=FIRMA(),u=(F.uz[k]||[]).reduce((s,x)=>s+x[1],0);return u&&(mag[k]||0)<3*u?Math.max(net(k),F.y[k]||0):net(k)};
+// ---------- kontrola: plan a prawdziwy wynik, szukanie błędów ----------
+let HIST=[];try{const j=JSON.parse(localStorage.getItem('sc-hist')||'[]');if(Array.isArray(j))HIST=j.filter(x=>x&&typeof x.o==='string'&&num(x.d)>0).map(x=>({o:x.o.slice(0,30),t:num(x.t),d:num(x.d),n:Number(x.n)||0,z:Number(x.z)||0,p:Number(x.p)||0,u:num(x.u),w:num(x.w)})).slice(-60)}catch{}
+// n = wynik firmy na dobę bez nagród za zadania i bez kosztów budowy, p = plan na dobę z dnia odczytu
+function histDodaj(w){const pel=stale().reduce((s,x)=>s+wage(x),0)*w.h;HIST=HIST.filter(x=>x.o!==w.okres);HIST.push({o:w.okres,t:w.t,d:w.h/24,n:(w.netto-(w.zad||0)+(w.bud||0))/(w.h/24),z:w.zad||0,p:FIRMA().zysk,u:pel?w.pensje/pel:0,w:S.ks?.bil?.wart||0});HIST=HIST.sort((a,z)=>a.t-z.t||z.d-a.d).slice(-60);try{localStorage.setItem('sc-hist',JSON.stringify(HIST))}catch{}}
+function kontrola(){const F=FIRMA(),B=[],ok=[],mag=magazynTeraz(),st=stale();if(!st.length){wpisz('kontr','');return}
+ // 1. rachunek policzony drugi raz, od końca: sprzedaż minus zakupy minus pensje
+ const rk=Object.entries(F.spr).reduce((s,[k,q])=>s+q*net(+k),0)-Object.entries(F.kup).reduce((s,[k,q])=>s+q*P()[k],0)+F.prace.reduce((s,x)=>s+(x.sklep?x.n*x.cena:0)-x.w,0);
+ Math.abs(rk-F.zysk)>Math.max(2e3,Math.abs(F.zysk)*.02)?B.push(`<b>Błąd w rachunku strony:</b> dwa sposoby liczenia dają ${kr(F.zysk)} i ${kr(rk)}. Nie ufaj planowi i daj mi znać.`):ok.push('rachunek strony się zgadza');
+ // 2. budynki, które robią teraz nie to, co najlepsze
+ const zle=S.b.filter(b=>czynny(b)&&!wolny(b)&&b.r.t==='prod'&&b.r.k).map(b=>{const L=wszystkie(b,24,mag),a=L.find(o=>o.k===b.r.k),n=L[0];return a&&n&&n.k!==a.k?{b,a,n,r:n.zysk-a.zysk}:null}).filter(x=>x&&x.r>3e3).sort((x,y)=>y.r-x.r);
+ zle.slice(0,4).forEach(x=>B.push(`<b>${esc(bud(x.b))}</b> robi teraz ${esc(nm(x.a.k))}. Następnym razem włącz ${esc(nm(x.n.k))}: ok. ${kr(x.r)} więcej na dobę.`));if(!zle.length)ok.push('budynki robią dobre produkty');
+ // 3. towar droższy niż na giełdzie
+ const dr2=S.st.filter(x=>x.k!==13&&x.c&&P()[x.k]&&x.c>P()[x.k]*1.02).map(x=>({...x,s:(x.c-P()[x.k])*x.q})).filter(x=>x.s>5e3).sort((a,z)=>z.s-a.s).slice(0,3);
+ dr2.forEach(x=>B.push(`<b>${esc(nm(x.k))}</b> kosztuje Cię ${pr(x.c)} za sztukę, a na giełdzie ${pr(P()[x.k])}. Na zapasie to ok. ${kr(x.s)} straty.`));if(!dr2.length&&S.st.length)ok.push('towar w magazynie nie jest droższy niż na giełdzie');
+ // 3b. koszt z magazynu gry a koszt policzony przez stronę dla całego łańcucha
+ const por=S.st.filter(x=>x.c&&rec[x.k]&&mam(rec[x.k].b)&&zrob(x.k)).map(x=>({k:x.k,c:x.c,m:zrob(x.k)})).map(x=>({...x,r:x.c/x.m-1})),zg=por.filter(x=>Math.abs(x.r)<=.1),dr=por.filter(x=>x.r>.1).sort((a,z)=>z.r-a.r),ta=por.filter(x=>x.r<-.1);
+ dr.slice(0,3).forEach(x=>B.push(`<b>${esc(nm(x.k))}</b>: wytworzenie kosztowało Cię ${pr(x.c)}, a z własnych surowców wyszłoby ok. ${pr(x.m)}. Część składników pewnie kupiłeś na giełdzie.`));
+ ta.slice(0,3).forEach(x=>B.push(`<b>${esc(nm(x.k))}</b>: w magazynie masz koszt ${pr(x.c)}, a strona liczy ${pr(x.m)}. Zapas powstał taniej, na przykład przy lepszej fazie, albo strona się myli.`));
+ if(zg.length)ok.push(`koszt wytworzenia zgadza się z magazynem gry dla ${zg.length} z ${por.length} towarów (do 10% różnicy)`);
+ // 4. stare dane
+ const st1=(t,h)=>t&&Date.now()-t>h*G1;if(st1(S.z.landscape,24))B.push(`<b>Stare dane:</b> budynki czytałem ${esc(czas(S.z.landscape))}. Otwórz mapę i magazyn przez „Sim Plan”.`);
+ if(!S.ks||st1(S.ks.t,24*7))B.push('<b>Brak świeżej księgowości.</b> Otwórz ją w grze przez „Sim Plan”, żeby porównać plan z wynikiem.');
+ // 5. plan a wynik
+ const h=HIST.slice(-8).reverse(),op=x=>{const o=x.p*Math.min(1,x.u),r=x.n-o;return Math.abs(r)<=Math.max(5e4,Math.abs(o)*.25)?'Zgadza się z planem przy takim czasie pracy.':r>0?'Wynik lepszy, niż dałaby sama produkcja. Zwykle to sprzedaż wcześniejszych zapasów.':`Wynik gorszy o ok. ${kr(-r)}. Sprawdź, czy towar czeka jeszcze niesprzedany i czy budynki robiły to, co w planie.`};
+ wpisz('kontr',`<div class="k">${B.length?`<p><b>Do sprawdzenia:</b></p><ul>${B.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p><b>Nie widzę błędów.</b></p>'}${ok.length?`<p class="c" style="margin:0">Sprawdzone: ${ok.join(', ')}.</p>`:''}</div>${h.length?h.map(x=>`<div class="k"><div class="t"><b>${esc(x.o)}</b><strong>${zn(x.n)} na dobę</strong></div><p class="c" style="margin:4px 0 0">Plan przy pracy non stop: ${zn(x.p)} na dobę. Budynki pracowały ok. ${pc(Math.min(1,x.u))} czasu. ${op(x)}</p></div>`).join(''):'<p>Po otwarciu Księgowości przez „Sim Plan” zobaczysz tu porównanie planu z wynikiem.</p>'}`)}
+
 // ---------- co można robić w budynku przez H godzin; mag = wolny magazyn ----------
 function opcje(b,H,mag){
  let L=D.R.filter(r=>r.b===b.b&&P()[r.k]&&r.i.every(([i])=>P()[i])&&!pozaSezonem(r.k));
@@ -124,19 +180,19 @@ function opcje(b,H,mag){
  if(b.rob&&b.rk)L=L.filter(r=>r.k===b.rk);
  return L.map(r=>{
   const ab=MINE.includes(b.b)?(b.ab?.[r.k]||60)/100:1,h=hb(r.k)*b.l*ab*(b.c||100)/100*(1+(mod(r.k)?.s||0)/100)/(1-S.bon/100),n=h*H,w=wage(b)*H,kup=[];let zak=0,wart=0;
-  for(const[i,q]of r.i){const tr=q*n,ma=Math.min(mag[i]||0,tr),br=tr-ma;wart+=ma*Math.min(P()[i],Math.max(0,net(i)))+br*P()[i];if(br>.5){kup.push([i,br]);zak+=br*P()[i]}}
-  const przych=n*net(r.k),prog=((wart+w)/n+(D.T[r.k]||0)*P()[13])/.96,obr=W.rynek?.[r.k]?.o;
-  return{k:r.k,h,n,H,w,kup,zak,wart,start:w+zak,zysk:przych-wart-w,przych,prog,we:r.i.map(([i,q])=>[i,q*n]),sez:!!r.s,udz:obr?h*24/obr:0,dziw:P()[r.k]>5*prog}}).filter(o=>!o.dziw).sort((a,z)=>(a.sez-z.sez)||((a.udz>.25)-(z.udz>.25))||z.zysk-a.zysk)}
+  for(const[i,q]of r.i){const tr=q*n,ma=Math.min(mag[i]||0,tr),br=tr-ma;wart+=ma*Math.min(P()[i],Math.max(0,wew(i,mag)))+br*P()[i];if(br>.5){kup.push([i,br]);zak+=br*P()[i]}}
+  const cw=wew(r.k,mag),dla=cw>net(r.k)*1.002,przych=n*cw,prog=((wart+w)/n+(D.T[r.k]||0)*P()[13])/.96,obr=W.rynek?.[r.k]?.o;
+  return{k:r.k,dla,h,n,H,w,kup,zak,wart,start:w+zak,zysk:przych-wart-w,przych,prog,we:r.i.map(([i,q])=>[i,q*n]),sez:!!r.s,udz:obr?h*24/obr:0,dziw:P()[r.k]>5*prog}}).filter(o=>!o.dziw).sort((a,z)=>(a.sez-z.sez)||((a.udz>.25)-(z.udz>.25))||z.zysk-a.zysk)}
 // sprzedaż w sklepie: model z gry, sprawdzony na prawdziwej stacji benzynowej
 const det=k=>W.tempo.detal[faza()]?.[k]||W.tempo.detal.normal?.[k];
 function detal(b,k,koszt){const m=det(k);if(!m)return null;const[u,,s,,B,c,Wm,w,p]=m,q=S.q?.[k]||0,d=Math.min(Math.max(2-s,0),2),x=u*(d+1),y=Wm+d/2*p*(B*u+1)*(q*w/12+1),R0=c+4*y/x,a=x*x/(4*y)*b.l/(1-S.sb/100);
  if(R0<=koszt)return null;const r=(R0+Math.max(koszt,c))/2,h=a*(R0-r);return{r,h,zh:h*(r-koszt)-wage(b),R0,a}}
 function opcjeSklep(b,H,mag){
  const Hm=Math.min(H,(koniec(b)-Date.now())/G1);if(Hm<1)return[];
- return(D.S[b.b]||[]).filter(k=>P()[k]).map(k=>{const moje=(mag[k]||0)>1,koszt=moje?Math.max(0,net(k)):P()[k],x=detal(b,k,koszt);if(!x)return null;
+ return(D.S[b.b]||[]).filter(k=>P()[k]).map(k=>{const moje=(mag[k]||0)>1,koszt=moje?Math.max(0,wew(k,mag)):P()[k],x=detal(b,k,koszt);if(!x)return null;
   const n=moje?Math.min(mag[k],x.h*Hm):x.h*Hm,g=n/x.h,w=wage(b)*g,zak=moje?0:n*P()[k];
   return{k,sklep:1,moje,cena:x.r,h:x.h,n,H:g,w,kup:moje?[]:[[k,n]],zak,wart:n*koszt,start:w+zak,zysk:x.zh*g,przych:n*x.r,we:[[k,n]],sez:false,udz:0}}).filter(Boolean).sort((a,z)=>z.zysk-a.zysk)}
-const wszystkie=(b,H,mag)=>produkuje(b)?opcje(b,H,mag):opcjeSklep(b,H,mag),naj=(b,H,mag)=>wszystkie(b,H,mag).filter(o=>o.zysk>0);
+const wszystkie=(b,H,mag)=>produkuje(b)?opcje(b,H,mag):opcjeSklep(b,H,mag),warto=o=>o.zysk>0&&o.zysk>=o.start*.01,naj=(b,H,mag)=>wszystkie(b,H,mag).filter(warto);
 // ---------- plan: najpierw wolne budynki, tyle, na ile starcza gotówki ----------
 function plan(H){
  const mag=magazynTeraz(),bb=S.b.filter(czynny),wolne=bb.filter(wolny),zaj=bb.filter(b=>!wolny(b)).sort((a,z)=>a.r.e-z.r.e);
@@ -153,17 +209,12 @@ const link=(h,t,kl='')=>`<a class="g ${kl}" href="${h}" target="gra">${t}</a>`,a
 function kupno(L){const o={};L.forEach(x=>x.o.kup.forEach(([i,q])=>o[i]=(o[i]||0)+q));return Object.entries(o).map(([k,q])=>({k:+k,q,v:q*P()[k]})).sort((a,z)=>z.v-a.v)}
 // ---------- ulepszenia: nowe poziomy i roboty ----------
 const cegly=()=>4*P()[101]+55*P()[102]+16*P()[108]+P()[111];
-// właściciel nie chce robotów, bo budynku z robotami nie da się ulepszać; true włącza je z powrotem
-const ROBOTY=false;
-// roboty na jeden poziom budynku, z encyklopedii gry; inne typy liczone z tej samej zależności od pensji
-const ROB={35:20,42:26,39:17,40:11,44:11,45:24,48:20,20:24},robN=b=>{const s=D.B[b.b].s;return LAB.includes(b.b)?0:(ROB[b.b]??(s>=.8&&s<=1.5?Math.round(21.43*s-6.14):0))*b.l};
-const rob=n=>`${nf(n)} ${odm(n,'robot','roboty','robotów')}`;
-const robP=q=>W.roboty?.[q]||[P()[114],936,959,964,967,969,1161,1600,1780,1960][q]||1960;
 function inwestycje(){
- const wl=S.b.filter(b=>D.B[b.b]&&!SEZ.includes(b.b)),lv=wl.reduce((s,b)=>s+b.l,0),suma=wl.reduce((s,b)=>s+placa(b),0),krok=lv>1?S.adm/100/(lv-1):0,mag=magazynTeraz();
- const L=wl.map(b=>{const o=naj(b,24,mag)[0],zh=o?o.zysk/o.H:0,[u,t]=W.budowa.v[b.b]||[D.B[b.b].u,3],koszt=b.l*u*cegly(),g=b.l*t,plus=zh/b.l-suma*krok,x={b,o,zh,koszt,g,plus,dni:plus>0?(koszt+zh*g)/plus/24:Infinity,wklad:zh-b.l*krok*(suma-placa(b))};
-  if(ROBOTY&&o&&produkuje(b)&&!b.rob&&robN(b)&&o.zysk/o.przych>=.03){x.rn=robN(b);x.rq=Math.floor(b.l/4);x.rk=x.rn*robP(x.rq);x.osz=wage(b)*.03;x.rd=(x.rk+zh*g)/x.osz/24}return x});
- return{L,lv,suma,krok,R:L.filter(x=>x.rn).sort((a,z)=>a.rd-z.rd)}}
+ const F=FIRMA();if(pamF.i)return pamF.i;
+ const wl=stale(),lv=wl.reduce((s,b)=>s+b.l,0),suma=wl.reduce((s,b)=>s+placa(b),0),krok=lv>1?S.adm/100/(lv-1):0;
+ const L=wl.map(b=>{const zh=(F.zysk-calaFirma(wl.filter(x=>x!==b),S.adm).zysk)/24,wklad=(F.zysk-calaFirma(wl.filter(x=>x!==b),Math.max(0,S.adm-b.l*krok*100)).zysk)/24,wiecej=calaFirma(wl.map(x=>x===b?{...b,l:b.l+1}:x),S.adm+krok*100).zysk;
+  const[u,t]=W.budowa.v[b.b]||[D.B[b.b].u,3],koszt=b.l*u*cegly(),g=b.l*t,plus=(wiecej-F.zysk)/24;return{b,o:F.prace.some(p=>p.b===b),zh,koszt,g,plus,dni:plus>1?(koszt+zh*g)/plus/24:Infinity,wklad}});
+ return pamF.i={L,lv,suma,krok,R:[]}}
 // ---------- rysowanie ----------
 function draw(){
  const H=num($('hrs').value)||24,p=plan(H),z=S.z,mapa=z.landscape,wiekCen=(Date.now()-at())/G1,I=inwestycje();
@@ -176,7 +227,7 @@ function draw(){
  $('celn').textContent=n?'zarób '+kr(p.zysk):S.b.length?(p.zaj.length?'wszystko pracuje':'brak zysku'):'–';
  $('celo').textContent=n?`Włącz ${n} ${odm(n,'wolny budynek','wolne budynki','wolnych budynków')} według kroków poniżej.${p.potem>0?` Kolejne ${kr(p.potem)} zarobisz, gdy ponownie włączysz budynki, które teraz pracują.`:''}`:p.zaj.length?`Pierwszy wolny: ${bud(p.zaj[0])}, ${czas(p.zaj[0].r.e)}.`:'';
  wpisz('trzy',n?`<div><dt>Zapłacisz na start</dt><dd>${kr(p.start)}</dd></div><div><dt>Zostanie Ci gotówki</dt><dd class="${p.kasa<0?'minus':''}">${kr(p.kasa)}</dd></div><div><dt>Po sprzedaży towaru będzie</dt><dd>${kr(p.kasa+p.przych)}</dd></div>`:S.b.length?`<div><dt>Masz gotówki</dt><dd>${kr(S.cash)}</dd></div>`:'');
- $('celp').textContent=n?kropki(`Na start: pensje ${kr(p.pens)}${p.zak>1?` i surowce ${kr(p.zak)}`:''}. Za gotowy towar dostaniesz ${kr(p.przych)} po opłacie i transporcie.${p.wlasne>=1e3?` Zużyjesz też swoje surowce warte ${kr(p.wlasne)}, dlatego czysty zysk to ${kr(p.zysk)}.`:''}`):'';
+ $('celp').textContent=n?kropki(`Na start: pensje ${kr(p.pens)}${p.zak>1?` i surowce ${kr(p.zak)}`:''}. Gotowy towar jest wart ${kr(p.przych)} po opłacie i transporcie.${p.wlasne>=1e3?` Zużyjesz też swoje surowce warte ${kr(p.wlasne)}, dlatego czysty zysk to ${kr(p.zysk)}.`:''}`):'';
  if(!$('wyzwanie').hidden)swieta();alarm();
  // kroki
  let kasa=S.cash;const K=[],kup=kupno(p.kroki),nad=nadwyzki(p.mag);
@@ -186,9 +237,8 @@ function draw(){
   K.push(`<li class="k"><div class="t"><b>Najpierw sprzedaj z magazynu</b><strong class="plus">+${kr(su)}</strong></div><p>Gotówki nie starczy na: ${p.brak.map(x=>esc(bud(x.b))).join(', ')}. Sprzedaj to, a potem wróć po resztę planu.</p><ul class="pr">${co.map(x=>`<li><span><b>${esc(nm(x.k))}</b><br><span class="c">co najmniej ${nf(Math.floor(x.q))} szt. po ${pr(P()[x.k])}</span></span><b>${kr(x.v)}</b></li>`).join('')}</ul>${link(GRA+'headquarters/warehouse/','Otwórz magazyn w grze')}</li>`)}
  if(kup.length){kasa-=p.zak;K.push(`<li class="k"><div class="t"><b>Kup surowce na giełdzie</b><strong>−${kr(p.zak)}</strong></div><ul class="pr">${kup.map(x=>`<li><span><b>${esc(nm(x.k))}</b><br><span class="c">${nf(Math.ceil(x.q))} szt. po ok. ${pr(P()[x.k])}${czeka.has(x.k)?'<br>Najpierw odbierz to, co już zrobiłeś.':''}</span></span>${link(gielda(x.k),'Kup')}</li>`).join('')}</ul><div class="zo c"><span>Zostaje gotówki: <b>${kr(kasa)}</b></span></div></li>`)}
  p.kroki.forEach(({b,o})=>{kasa-=o.w;const cz=o.sklep?`Wybierz <b>${esc(nm(o.k))}</b>, cena <b>${pr(o.cena)}</b>, ilość <b>${nf(ladna(o.n))}</b>, potem „Sprzedaj”.`:`Wybierz <b>${esc(nm(o.k))}</b>, ${H===24||H===48?`potem <b>${H}hr</b>`:`wpisz ilość <b>${nf(Math.floor(o.n))}</b>`} i zatwierdź.`,m=mod(o.k);
-  K.push(`<li class="k"><div class="t"><b>${esc(bud(b))}: ${esc(nm(o.k))}</b><strong class="plus">+${kr(o.zysk)}</strong></div><p class="kl">${cz}</p><p class="c">${o.sklep?`Sprzedasz ${nf(o.n)} szt. w ok. ${ile(o.H)} za ${kr(o.przych)}, czyli o ${kr(o.zysk)} więcej niż na giełdzie.`:`Wyprodukujesz ${nf(o.n)} szt. Na giełdzie po ${pr(P()[o.k])} dostaniesz ok. ${kr(o.przych)}.`}${m?` Trwa kara ${m.s}% do ${esc(czas(Date.parse(m.e)))}.`:''}${o.udz>.1?` To ${nf(o.udz*100)}% dziennego obrotu rynku, więc sprzedawaj w częściach.`:''}${!o.sklep&&o.zysk/o.przych<.04?' Mała marża: spadek ceny o kilka procent zje zysk.':''}${b.np?' Poziomu tego budynku nie znam, otwórz go w grze.':''}</p><div class="zo"><span class="c">Pensje ${kr(o.w)}, zostaje gotówki: <b>${kr(kasa)}</b></span>${link(adres(b),'Otwórz w grze','gl')}</div></li>`)});
- const r=I.R[0];if(n&&r&&r.rd<=75&&p.kasa>r.rk*1.1)K.push(`<li class="k"><div class="t"><b>Ulepszenie: roboty w budynku ${esc(bud(r.b))}</b><strong>−${kr(r.rk)}</strong></div><p class="kl">${wolny(r.b)?'Zamiast nowej produkcji':`Gdy skończy pracę (${esc(czas(r.b.r.e))})`}, zamontuj ${rob(r.rn)} Q${r.rq}.</p><p class="c">Pensje spadną na stałe o ${kr(r.osz*24)} na dobę. Zwrot po ok. ${nf(r.rd)} dniach ciągłej pracy. Szczegóły są w zakładce Ulepsz.</p><button class="g" data-idz="rozbuduj">Pokaż ulepszenia</button></li>`);
- p.puste.forEach(({b,o})=>K.push(`<li class="k x"><div class="t"><b>${esc(bud(b))}: nie włączaj</b></div><p class="c" style="margin:4px 0 0">${o?`Przy dzisiejszych cenach nawet najlepszy produkt (${esc(nm(o.k))}) przyniósłby stratę ${kr(-o.zysk/H)} na godzinę.`:'Nie widzę towaru, który warto tu sprzedawać.'}</p></li>`));
+  K.push(`<li class="k"><div class="t"><b>${esc(bud(b))}: ${esc(nm(o.k))}</b><strong class="plus">+${kr(o.zysk)}</strong></div><p class="kl">${cz}</p><p class="c">${o.sklep?`Sprzedasz ${nf(o.n)} szt. w ok. ${ile(o.H)} za ${kr(o.przych)}, czyli o ${kr(o.zysk)} więcej niż na giełdzie.`:`Wyprodukujesz ${nf(o.n)} szt. ${o.dla?`Zostaw dla siebie, nie sprzedawaj: potrzebne na: ${[...new Set((FIRMA().uz[o.k]||[]).map(([p])=>p?esc(nm(p)):'Twój sklep'))].slice(0,3).join(', ')}. Jest warte ok. ${kr(o.przych)}.`:`Na giełdzie po ${pr(P()[o.k])} dostaniesz ok. ${kr(o.przych)}.`}`}${m?` Trwa kara ${m.s}% do ${esc(czas(Date.parse(m.e)))}.`:''}${o.udz>.1?` To ${nf(o.udz*100)}% dziennego obrotu rynku, więc sprzedawaj w częściach.`:''}${!o.sklep&&o.zysk/o.przych<.04?' Mała marża: spadek ceny o kilka procent zje zysk.':''}${b.np?' Poziomu tego budynku nie znam, otwórz go w grze.':''}</p><div class="zo"><span class="c">Pensje ${kr(o.w)}, zostaje gotówki: <b>${kr(kasa)}</b></span>${link(adres(b),'Otwórz w grze','gl')}</div></li>`)});
+ p.puste.forEach(({b,o})=>K.push(`<li class="k x"><div class="t"><b>${esc(bud(b))}: nie włączaj</b></div><p class="c" style="margin:4px 0 0">${o&&o.zysk>0?`Najlepszy produkt (${esc(nm(o.k))}) da tylko ${kr(o.zysk)}, a na start wydasz ${kr(o.start)}. Szkoda gotówki.`:o?`Przy dzisiejszych cenach nawet najlepszy produkt (${esc(nm(o.k))}) przyniósłby stratę ${kr(-o.zysk/H)} na godzinę.`:'Nie widzę towaru, który warto tu sprzedawać.'}</p></li>`));
  $('kh').hidden=!K.length;wpisz('kroki',K.join(''));
  // później
  $('poz').hidden=!p.zaj.length;$('pozs').textContent=`Później: ${p.zaj.length} ${odm(p.zaj.length,'budynek teraz pracuje','budynki teraz pracują','budynków teraz pracuje')}`;
@@ -284,17 +334,17 @@ function celZTekstu(t){const T=dolne(t.replace(/[\s\u00a0\u202f]+/g,' ')),L='(\\
 
 // ---------- wydajność budynków i administracja ----------
 function wydajnosc(I){
- const bb=S.b.filter(czynny),mag=magazynTeraz();
- if(!bb.length){wpisz('wydc','<p>Najpierw wczytaj firmę w zakładce Firma.</p>');['wyda','wydl','wydb'].forEach(i=>wpisz(i,''));return}
- const L=bb.map(b=>{const o=wszystkie(b,24,mag)[0],pl=placa(b);return{b,o,pl,ad:pl*S.adm/100,z:o?o.zysk/o.H:null}}).sort((a,z)=>(z.z??-1e12)-(a.z??-1e12)),dob=L.filter(x=>x.z>0),mx=Math.max(1,...L.map(x=>Math.abs(x.z||0))),sum=f=>dob.reduce((s,x)=>s+f(x),0),stoi=dob.filter(x=>wolny(x.b)),strata=stoi.reduce((s,x)=>s+x.z,0),wy=wykorzystanie();
- wpisz('wydc',`<div class="k cel"><span class="c">Gdy pracują wszystkie budynki, które zarabiają</span><p class="n">${zn(sum(x=>x.z)*24)}</p><p class="c" style="margin:0">na dobę, przy dzisiejszych cenach.${wy?` W zeszłym tygodniu budynki pracowały przez ok. ${pc(Math.min(1,wy))} czasu.`:''}</p><dl class="trzy"><div><dt>Pensje na dobę</dt><dd>${kr(sum(x=>x.pl)*24)}</dd></div><div><dt>Administracja na dobę</dt><dd>${kr(sum(x=>x.ad)*24)}</dd></div><div><dt>Tracisz na postoju co godzinę</dt><dd>${kr(strata)}</dd></div></dl></div>`);
+ const bb=S.b.filter(czynny);
+ if(!bb.length){wpisz('wydc','<p>Najpierw wczytaj firmę w zakładce Firma.</p>');['wyda','wydl','wydb','kontr'].forEach(i=>wpisz(i,''));return}
+const F=FIRMA(),wy=wykorzystanie(),st=stale(),pl=F.prace.reduce((s,x)=>s+x.w,0)/(1+S.adm/100),stoi=st.map((b,i)=>[b,F.bud[i]/24]).filter(([b,v])=>v>0&&wolny(b)).reduce((s,x)=>s+x[1],0);
+ wpisz('wydc',`<div class="k cel"><span class="c">Cała firma razem, z łańcuchami</span><p class="n">${zn(F.zysk)}</p><p class="c" style="margin:0">na dobę, gdy każdy budynek pracuje bez przerwy według listy niżej. Odjęte są pensje, administracja, surowce, opłata giełdy i transport.${wy?` W tygodniu ${esc(S.ks.wyn.okres||'')} budynki pracowały przez ok. ${pc(Math.min(1,wy))} czasu.`:''}</p><dl class="trzy"><div><dt>Pensje na dobę</dt><dd>${kr(pl)}</dd></div><div><dt>Administracja na dobę</dt><dd>${kr(pl*S.adm/100)}</dd></div><div><dt>Tracisz na postoju co godzinę</dt><dd>${kr(stoi)}</dd></div></dl></div>`);
+ kontrola();
  const a=S.ad;
- wpisz('wyda',`<div class="k"><p>Administracja to dopłata do każdej pensji: <b>${nf(S.adm,2)}%</b>.${a?` Budynki mają razem ${I.lv} poziomów i to daje ${nf(a[0],2)}%. Dyrektorzy zdejmują z tego ${nf(a[1],2)} punktu.`:''}</p><p>Każdy nowy poziom dodaje ${nf(I.krok*100,2)} punktu. Gdy pracuje cała firma, to ${kr(I.suma*I.krok*24)} więcej kosztów na dobę.</p><p style="margin:0">${a?`Gdy dyrektorzy zdejmą o 1% administracji więcej, oszczędzasz ${kr(I.suma*a[0]/1e4*24)} na dobę.`:'Otwórz w grze stronę Dyrektorzy przez „Sim Plan”, a pokażę, ile zdejmują Twoi dyrektorzy.'}</p></div>`);
- wpisz('wydl',L.map(({b,o,pl,ad,z})=>{const m=o?o.zysk/o.przych:0,dz=o&&b.r?.k&&!wolny(b)&&b.r.k!==o.k?wszystkie(b,24,mag).find(x=>x.k===b.r.k):null;
-  return`<div class="k"><div class="t"><b>${esc(bud(b))}</b><strong>${z===null?'brak towaru':zn(z)+' na godzinę'}</strong></div>${z===null?'':`<div class="sl" aria-hidden="true"><i class="${z<0?'u':''}" style="width:${nf(Math.max(1,Math.abs(z)/mx*100),1).replace(',','.')}%"></i></div>`}${o?`<p>${o.sklep?'Sprzedaje':'Robi'}: <b>${esc(nm(o.k))}</b>, ${nf(o.h)} szt. na godzinę. ${z>0?`Z każdych $100 sprzedaży zostaje ${pr(m*100)}.`:'Przy dzisiejszych cenach to strata.'}${dz?` Teraz robi ${esc(nm(b.r.k))} i zarabia ${kr(dz.zysk/24)} na godzinę.`:''}</p>`:''}<dl class="cz">${o?`<div><dt>Sprzedaż</dt><dd>${kr(o.przych/o.H)}</dd></div><div><dt>${o.sklep?'Towar':'Surowce'}</dt><dd>${kr(o.wart/o.H)}</dd></div>`:''}<div><dt>Pensje</dt><dd>${kr(pl)}</dd></div><div><dt>Administracja</dt><dd>${kr(ad)}</dd></div></dl></div>`}).join(''));
- const M={},U={};dob.forEach(({o})=>{if(!o.sklep)M[o.k]=(M[o.k]||0)+o.n;o.we.forEach(([i,q])=>U[i]=(U[i]||0)+q)});
- const T=[...new Set([...Object.keys(M),...Object.keys(U)].map(Number))].map(k=>{const r=(M[k]||0)-(U[k]||0);return{k,m:M[k]||0,u:U[k]||0,r,v:r>0?r*net(k):r*P()[k]}}).sort((a,z)=>Math.abs(z.v)-Math.abs(a.v));
- wpisz('wydb',`<ul class="pr">${T.map(x=>`<li><span><b>${esc(nm(x.k))}</b><br><span class="c">${x.m?`robisz ${nf(x.m)}`:'nie robisz'}${x.u?`, zużywasz ${nf(x.u)}`:''}</span></span><span style="text-align:right">${x.r<0?'dokup':'sprzedaj'} ${nf(Math.abs(x.r))}<br><b>${zn(x.v)}</b></span></li>`).join('')}</ul>`)}
+ wpisz('wyda',`<div class="k"><p>Administracja to dopłata do każdej pensji: <b>${nf(S.adm,2)}%</b>.${a?` Budynki mają razem ${I.lv} poziomów i to daje ${nf(a[0],2)}%. Dyrektorzy zdejmują z tego ${nf(a[1],2)} punktu.`:''}</p><p>Każdy nowy poziom dodaje ${nf(I.krok*100,2)} punktu. Gdy pracuje cała firma, to ${kr(pl*I.krok)} więcej kosztów na dobę.</p><p style="margin:0">${a?`Gdy dyrektorzy zdejmą o 1% administracji więcej, oszczędzasz ${kr(pl*a[0]/1e4)} na dobę.`:'Otwórz w grze stronę Dyrektorzy przez „Sim Plan”, a pokażę, ile zdejmują Twoi dyrektorzy.'}</p></div>`);
+ const mx=Math.max(1,...F.bud),kto=k=>{const o={};(F.uz[k]||[]).forEach(([p,q,i])=>{const n=p?nm(p):D.B[st[i].b].n;o[n]=(o[n]||0)+q});return Object.entries(o).sort((x,y)=>y[1]-x[1])};
+ wpisz('wydl',st.map((b,i)=>({b,v:F.bud[i],pr:F.prace.filter(x=>x.b===b).sort((x,y)=>y.u-x.u)})).sort((x,y)=>y.v-x.v).map(({b,v,pr})=>`<div class="k"><div class="t"><b>${esc(bud(b))}</b><strong>${pr.length?zn(v/24)+' na godzinę':'nie włączaj'}</strong></div>${pr.length?`<div class="sl" aria-hidden="true"><i style="width:${nf(Math.max(1,v/mx*100),1).replace(',','.')}%"></i></div>`:''}<p>${pr.length?pr.map(x=>{const u=x.sklep?[]:kto(x.k);return`${x.sklep?'Sprzedaje':'Robi'}: <b>${esc(nm(x.k))}</b>${x.u<.97?` przez ${ile(x.u*24)} na dobę`:''}, ${nf(x.n)} szt.${u.length?` Dla siebie: ${u.slice(0,3).map(([n])=>esc(n)).join(', ')}.`:''}`}).join('<br>'):'Żaden produkt nie zarabia, nawet jako surowiec dla innych Twoich budynków.'}</p>${b.r?.k&&!wolny(b)&&pr.length&&!pr.some(x=>x.k===b.r.k)?`<p class="c">Teraz robi ${esc(nm(b.r.k))}.</p>`:''}</div>`).join(''));
+ const T=[...new Set([...Object.keys(F.rob),...Object.keys(F.uz)].map(Number))].map(k=>{const m=F.rob[k]||0,u=(F.uz[k]||[]).reduce((s,x)=>s+x[1],0),r=m-u;return{k,m,u,r:Math.abs(r)<Math.max(m,u)*.002?0:r,v:r>0?r*net(k):r*P()[k]}}).sort((x,y)=>Math.abs(y.v)-Math.abs(x.v));
+ wpisz('wydb',`<ul class="pr">${T.map(x=>`<li><span><b>${esc(nm(x.k))}</b><br><span class="c">${x.m?`robisz ${nf(x.m)}`:'nie robisz'}${x.u?`, zużywasz ${nf(x.u)} na: ${kto(x.k).slice(0,3).map(([n])=>esc(n)).join(', ')}`:''}</span></span><span style="text-align:right">${x.r===0?'wszystko dla siebie':`${x.r<0?'dokup':'sprzedaj'} ${nf(Math.abs(x.r))}<br><b>${zn(x.v)}</b>`}</span></li>`).join('')}</ul>`)}
 function wykorzystanie(){const w=S.ks?.wyn,pel=S.b.filter(x=>D.B[x.b]&&!SEZ.includes(x.b)).reduce((s,x)=>s+wage(x),0)*(w?.h||0);return w?.pensje&&pel?w.pensje/pel:null}
 function sprzedaj(nad){
  const tr=nad.reduce((s,x)=>s+x.f*(D.T[x.k]||0),0),mam=S.st.find(x=>x.k===13)?.q||0,su=nad.reduce((s,x)=>s+x.v,0);
@@ -303,12 +353,12 @@ function sprzedaj(nad){
   const kiedy=!c?'':o>=.03?`<b class="plus">Dobry moment:</b> cena jest o ${nf(o*100)}% wyższa niż średnia z 30 dni.`:o<=-.03?`<b class="minus">Możesz poczekać:</b> cena jest o ${nf(-o*100)}% niższa niż średnia z 30 dni.`:'Cena jest zwykła, nie ma na co czekać.';
   return`<div class="k"><div class="t"><b>${esc(nm(x.k))}</b><strong>${kr(x.v)}</strong></div><p class="kl">Wystaw ${nf(ladna(x.f))} szt. po ${pr(P()[x.k])}.</p><p class="c">${kiedy}${cz>1?` Rynek kupuje dziennie ok. ${nf(ladna(c.o))} szt., więc rozłóż to na ${cz} ${odm(cz,'część','części','części')}.`:''}${x.c&&x.n<x.c?` Dostaniesz ${pr(x.n)} za sztukę, a kosztowała Cię ${pr(x.c)}.`:''}</p><div class="zo c"><span>Masz ${nf(x.q)}, zostanie ${nf(Math.max(0,x.q-ladna(x.f)))}</span>${link(gielda(x.k),'Zobacz giełdę')}</div></div>`}).join(''))}
 function rozbuduj({L,suma,krok,R}){
- const M={};L.filter(x=>x.dni<Infinity).sort((a,z)=>a.dni-z.dni).forEach(x=>M[x.b.b]||=x);const T=Object.values(M).sort((a,z)=>a.dni-z.dni),n=T[0],r=R[0],wy=wykorzystanie(),dn=x=>x>999?'ponad 999 dni':`${nf(x)} dni`;
- wpisz('gtot',!L.length?'Najpierw wczytaj firmę w zakładce Firma.':`${r?`<b>Najlepiej kup roboty do budynku ${esc(bud(r.b))}.</b> Zwrócą się po ok. ${nf(r.rd)} dniach ciągłej pracy. `:''}${n&&n.dni<=60?`Warto też podnieść poziom: ${esc(bud(n.b))}, zwrot po ok. ${dn(n.dni)}.`:`${n?`<b>Najlepszy poziom do podniesienia: ${esc(bud(n.b))}.</b> Zwróci się po ok. ${dn(n.dni)}, więc to inwestycja na długo. Zrób to dopiero, gdy wszystkie budynki pracują, a gotówka leży wolna.`:'<b>Żaden nowy poziom nie daje teraz zysku.</b>'} Każdy nowy poziom podnosi administrację w całej firmie o ok. ${kr(suma*krok)} na godzinę.`}`);
- wpisz('robo',R.length?`<h2>Roboty</h2><p>Obniżają pensje w budynku o 3%, razem z administracją. Pokazuję tylko budynki, które mają zapas zysku. Potem budynek robi już tylko jeden produkt i nie da się go ulepszać. Przy demontażu odzyskasz tylko połowę robotów, w jakości Q0.${wy&&wy<.7?` Jeśli budynki dalej będą pracować tylko przez ${pc(wy)} czasu, zwrot potrwa ok. ${nf(1/wy,1)} raza dłużej.`:''}</p>${R.slice(0,14).map(x=>`<div class="k"><div class="t"><b>${esc(bud(x.b))}: ${esc(nm(x.o.k))}</b><strong>${dn(x.rd)}</strong></div><p class="c" style="margin:4px 0 0">${ROB[x.b.b]?'':'Ok. '}${rob(x.rn)} w jakości co najmniej Q${x.rq}, razem ok. ${kr(x.rk)}. Montaż ${ile(x.g)}. Potem oszczędzasz ${kr(x.osz*24)} na dobę.${x.rk>S.cash?' Nie masz na to gotówki.':''}</p></div>`).join('')}`:'');
+ const M={};L.filter(x=>x.dni<Infinity).sort((a,z)=>a.dni-z.dni).forEach(x=>M[x.b.b]||=x);const T=Object.values(M).sort((a,z)=>a.dni-z.dni),n=T[0],dn=x=>x>999?'ponad 999 dni':`${nf(x)} dni`;
+ wpisz('gtot',!L.length?'Najpierw wczytaj firmę w zakładce Firma.':`${n&&n.dni<=60?`Warto też podnieść poziom: ${esc(bud(n.b))}, zwrot po ok. ${dn(n.dni)}.`:`${n?`<b>Najlepszy poziom do podniesienia: ${esc(bud(n.b))}.</b> Zwróci się po ok. ${dn(n.dni)}, więc to inwestycja na długo. Zrób to dopiero, gdy wszystkie budynki pracują, a gotówka leży wolna.`:'<b>Żaden nowy poziom nie daje teraz zysku.</b>'} Każdy nowy poziom podnosi administrację w całej firmie o ok. ${kr(suma*krok)} na godzinę.`}`);
+ wpisz('robo','');
  wpisz('grow',T.length?`<h2>Nowe poziomy</h2>${T.slice(0,5).map(x=>`<div class="k"><div class="t"><b>${esc(D.B[x.b.b].n)} ${x.b.l} → ${x.b.l+1}</b><strong>${dn(x.dni)}</strong></div><p class="c" style="margin:4px 0 0">Koszt ok. ${kr(x.koszt)}, budowa ${ile(x.g)}. Potem zarobisz więcej o ${kr(x.plus*24)} na dobę.${x.koszt>S.cash?' Nie masz na to gotówki.':''}</p></div>`).join('')}${(()=>{const zle=[...new Set(L.filter(x=>!(x.dni<Infinity)).map(x=>D.B[x.b.b].n))].filter(x=>!T.some(y=>D.B[y.b.b].n===x));return zle.length?`<p class="c">Nie ulepszaj wcale: ${zle.map(esc).join(', ')}. Dodatkowa administracja kosztuje więcej, niż daje nowy poziom.</p>`:''})()}`:'');
  const s=L.filter(x=>x.wklad<-300).sort((a,z)=>a.wklad-z.wklad).slice(0,3);
- wpisz('slabe',s.length?`<h2>Budynki, które ciążą firmie</h2><p>Każdy poziom podnosi administrację wszędzie, nawet gdy budynek stoi. Przy dzisiejszych cenach, gdy reszta firmy pracuje cały czas, bez tego budynku zarabiałbyś więcej o:</p>${s.map(x=>`<div class="k"><div class="t"><b>${esc(bud(x.b))}</b><strong>${kr(-x.wklad*24)} na dobę</strong></div><p class="c" style="margin:4px 0 0">${x.o?`Sam zarabia ${kr(x.zh)} na godzinę, ale podnosi koszty innych o ${kr(x.zh-x.wklad)}.`:`Nie zarabia, a podnosi koszty innych o ${kr(-x.wklad)} na godzinę.`}</p></div>`).join('')}<p class="c">Liczone osobno, więc tych kwot nie sumuj. Budynek można wystawić na aukcję albo zburzyć, ale tego nie cofniesz. Sprawdź wynik przez kilka dni, zanim zdecydujesz.</p>`:'')}
+ wpisz('slabe',s.length?`<h2>Budynki, które ciążą firmie</h2><p>Każdy poziom podnosi administrację wszędzie, nawet gdy budynek stoi. Przy dzisiejszych cenach, gdy reszta firmy pracuje cały czas, bez tego budynku cała firma zarabiałaby więcej o tyle. Kwota zawiera już droższe surowce, które trzeba by wtedy kupić:</p>${s.map(x=>`<div class="k"><div class="t"><b>${esc(bud(x.b))}</b><strong>${kr(-x.wklad*24)} na dobę</strong></div><p class="c" style="margin:4px 0 0">${x.zh>0?`Daje firmie ${kr(x.zh)} na godzinę, ale podnosi koszty innych o ${kr(x.zh-x.wklad)}.`:`Nic nie daje, a podnosi koszty innych o ${kr(-x.wklad)} na godzinę.`}</p></div>`).join('')}<p class="c">Liczone osobno, więc tych kwot nie sumuj. Budynek można wystawić na aukcję albo zburzyć, ale tego nie cofniesz. Sprawdź wynik przez kilka dni, zanim zdecydujesz.</p>`:'')}
 // ---------- wszystkie produkty i zależności ----------
 const zas=k=>{const r=rec[k];if(!MINE.includes(r.b))return 1;const a=Math.max(0,...S.b.filter(b=>b.b===r.b).map(b=>b.ab?.[k]||0));return(a||60)/100},mam=b=>S.b.some(x=>x.b===b);
 const naH=k=>hb(k)*zas(k)*(1+(mod(k)?.s||0)/100)/(1-S.bon/100),placaH=k=>345*D.B[rec[k].b].s*(1+S.adm/100);
@@ -384,7 +434,7 @@ function ksiegi(d){const w=wiersze(d.txt),od=re=>w.findIndex(x=>re.test(x)),rz=o
  const v=(re,a,z)=>{for(let i=a;i<(z<0?w.length:z);i++)if(re.test(w[i]))for(let j=i;j<i+3&&j<w.length;j++){const m=w[j].match(/\$\s*-?[\d\s\u00a0\u202f]+/);if(m)return licz(m[0].replace('$',''))*(/\(-\)/.test(w[j])?-1:1)}return null},B=re=>v(re,bi,pp),R=re=>v(re,rz,bi),X=re=>v(re,pp,-1);
  const k={...(S.ks||{}),t:d.t,bil:{gotowka:B(/^Gotówka$/i),mat:B(/^Materiały/i),got:B(/^Gotowe towary/i),wyc:B(/^Zastosowana aktualizacja/i),tok:B(/^Produkcja w toku/i),bud:B(/^Budynki/i),wart:B(/^WARTOŚĆ PRZEDSIĘBIORSTWA/i)}};
  const m=(w[rz+1]||'').match(/(\d+):(\d+) (\d+)\.(\d+) do (\d+):(\d+) (\d+)\.(\d+)/),netto=R(/^DOCHÓD NETTO/i);
- if(m&&netto!==null){const r=new Date().getFullYear(),a=new Date(r,m[4]-1,m[3],m[1],m[2]),z=new Date(r,m[8]-1,m[7],m[5],m[6]);if(z<a)a.setFullYear(r-1);const h=(z-a)/G1;if(h>=20&&(!k.wyn||h>=k.wyn.h-2||d.t-k.wyn.t>8*DOBA))k.wyn={t:d.t,h,okres:h<40?`z doby ${m[3]}.${m[4]}`:`${m[3]}.${m[4]}–${m[7]}.${m[8]}`,netto,sprz:R(/^Sprzedaż/i),bud:-(R(/^Koszty budowy/i)||0),opl:-(R(/^Opłaty giełdowe/i)||0),zad:R(/^Dochód z zadań/i)||0,pensje:-(X(/^Na wynagrodzenia/i)||0)}}
+ if(m&&netto!==null){const r=new Date().getFullYear(),a=new Date(r,m[4]-1,m[3],m[1],m[2]),z=new Date(r,m[8]-1,m[7],m[5],m[6]);if(z<a)a.setFullYear(r-1);const h=(z-a)/G1;const wyn=h>=20&&{t:d.t,h,okres:h<40?`z doby ${m[3]}.${m[4]}`:`${m[3]}.${m[4]}–${m[7]}.${m[8]}`,netto,sprz:R(/^Sprzedaż/i),bud:-(R(/^Koszty budowy/i)||0),opl:-(R(/^Opłaty giełdowe/i)||0),zad:R(/^Dochód z zadań/i)||0,pensje:-(X(/^Na wynagrodzenia/i)||0)};if(wyn){if(!k.wyn||h>=k.wyn.h-2||d.t-k.wyn.t>8*DOBA)k.wyn=wyn;S.ks=k;histDodaj(wyn)}}
  S.ks=k;return true}
 // jeden odczyt ekranu gry na bieżącej firmie
 function odczyt(d){if(d.t<=(S.z[d.s]||0))return false;
