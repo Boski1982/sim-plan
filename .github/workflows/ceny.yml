@@ -1,18 +1,23 @@
 name: Ceny z gry
 on:
   schedule:
-    - cron: "7,27,47 * * * *"
+    - cron: "4,14,24,34,44,54 * * * *" # zapas: GitHub pomija wiekszosc uruchomien
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: ceny
-  cancel-in-progress: false
+  actions: write
 jobs:
   pobierz:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
+    concurrency:
+      group: ceny
+      cancel-in-progress: false
+    outputs:
+      start: ${{ steps.czas.outputs.start }}
     steps:
+      - id: czas
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: Pobierz i zapisz na galezi dane
         run: |
@@ -25,3 +30,16 @@ jobs:
           drzewo=$(printf '100644 blob %s\tdane.json\n' "$plik" | git mktree)
           zapis=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$drzewo" -m "Dane z gry")
           git push -q --force origin "$zapis:refs/heads/dane"
+  # 20 minut przerwy (srodowisko "przerwa"), potem nastepne pobranie
+  dalej:
+    needs: pobierz
+    if: always() && needs.pobierz.outputs.start != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: przerwa
+    steps:
+      - uses: actions/checkout@v4
+      - run: node dalej.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ needs.pobierz.outputs.start }}

@@ -2,6 +2,7 @@ name: Wiedza o cyklach
 on:
   schedule:
     - cron: "35 0 * * *"
+    - cron: "20 15 * * 5" # po piatkowej zmianie fazy gospodarki
   workflow_dispatch:
 permissions:
   contents: write
