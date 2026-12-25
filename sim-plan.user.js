@@ -67,8 +67,18 @@
   const wyslij = () => { try { if (okno && !okno.closed) okno.postMessage({ simplan: 1, zrodlo: "zakladka", d: Object.values(zebrane) }, PLAN_O); } catch { /* karta zamknięta */ } };
 
   const box = document.createElement("div");
-  box.style.cssText = "position:fixed;left:10px;bottom:76px;z-index:99999;max-width:250px;background:#10223a;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)";
+  box.style.cssText = "position:fixed;left:10px;top:70px;z-index:99999;max-width:250px;background:#10223a;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);cursor:move;user-select:none;touch-action:none";
   document.body.append(box);
+  // okienko można przesunąć myszką; miejsce zostaje zapamiętane
+  const ustaw = (x, y) => { box.style.left = Math.max(0, Math.min(innerWidth - 60, x)) + "px"; box.style.top = Math.max(0, Math.min(innerHeight - 60, y)) + "px"; };
+  try { const m = JSON.parse(localStorage.getItem("simplan-miejsce")); if (m && m[0] >= 0 && m[1] >= 0) ustaw(m[0], m[1]); } catch { /* zostaje u góry */ }
+  box.addEventListener("pointerdown", (e) => {
+    if (e.target.tagName === "BUTTON") return;
+    e.preventDefault(); const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const ruch = (k) => ustaw(k.clientX - dx, k.clientY - dy);
+    const stop = () => { removeEventListener("pointermove", ruch); removeEventListener("pointerup", stop); const p = box.getBoundingClientRect(); try { localStorage.setItem("simplan-miejsce", JSON.stringify([p.left, p.top])); } catch { /* bez pamięci */ } };
+    addEventListener("pointermove", ruch); addEventListener("pointerup", stop);
+  });
   const maly = (t, tlo) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "font:600 14px system-ui,sans-serif;padding:9px 12px;border:0;border-radius:8px;cursor:pointer;margin:8px 8px 0 0;color:#fff;background:" + tlo; return b; };
   function pokaz() {
     box.textContent = "";
