@@ -1,0 +1,110 @@
+// ==UserScript==
+// @name         Sim Plan – łącznik
+// @namespace    https://boski1982.github.io/sim-plan/
+// @version      1.0.0
+// @description  Czyta ekran gry Sim Companies i podaje dane do Sim Plan w tej samej przeglądarce. Niczego nie klika.
+// @match        https://www.simcompanies.com/*
+// @match        https://boski1982.github.io/sim-plan/*
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addValueChangeListener
+// @grant        GM_xmlhttpRequest
+// @connect      www.simcompanies.com
+// @run-at       document-idle
+// @noframes
+// @downloadURL  https://boski1982.github.io/sim-plan/sim-plan.user.js
+// @updateURL    https://boski1982.github.io/sim-plan/sim-plan.user.js
+// ==/UserScript==
+(() => {
+  // Łącznik Sim Plan: czyta to, co gra już pokazuje na ekranie, i podaje planowi w tej samej przeglądarce.
+  // Niczego nie klika, nie wysyła danych do sieci i nie zna hasła do gry.
+  const PLAN = "https://boski1982.github.io/sim-plan/", PLAN_O = "https://boski1982.github.io", GRA_O = "https://www.simcompanies.com";
+  const TICKER = GRA_O + "/api/v3/market-ticker/", PRZERWA = 330000;
+  const GM = typeof GM_getValue === "function" && typeof GM_setValue === "function";
+  const ceny = (j, sw) => (Array.isArray(j) ? j.filter((x) => (x.realmId ?? sw) === sw && x.price > 0).map((x) => [+x.kind, +x.price]) : []);
+
+  // ---------- na stronie planu (tylko wersja zainstalowana) ----------
+  if (location.origin === PLAN_O) {
+    if (!GM || !location.pathname.startsWith("/sim-plan")) return;
+    const daj = () => window.postMessage({ simplan: 1, zrodlo: "lacznik", d: Object.values(GM_getValue("dane", {})) }, PLAN_O);
+    const pytaj = () => {
+      if (typeof GM_xmlhttpRequest !== "function" || Date.now() - GM_getValue("ceny_t", 0) < PRZERWA) return;
+      GM_setValue("ceny_t", Date.now()); // jedno zapytanie na 5,5 minuty, także przy kilku kartach
+      GM_xmlhttpRequest({ method: "GET", url: TICKER + "0/", anonymous: true, timeout: 20000, onload: (o) => {
+        try { const c = ceny(JSON.parse(o.responseText), 0); if (c.length < 50) return; const d = GM_getValue("dane", {}); d.ceny = { v: 1, s: "ceny", t: Date.now(), swiat: "0", c }; GM_setValue("dane", d); daj(); } catch { /* zostają ceny z GitHuba */ }
+      } });
+    };
+    window.addEventListener("message", (e) => { if (e.origin === PLAN_O && e.data && e.data.simplan === "prosze") daj(); });
+    if (typeof GM_addValueChangeListener === "function") GM_addValueChangeListener("dane", daj);
+    document.addEventListener("visibilitychange", () => document.hidden || pytaj());
+    setInterval(() => document.hidden || pytaj(), 60000);
+    daj(); pytaj();
+    return;
+  }
+  if (location.origin !== GRA_O) { alert("Kliknij tę zakładkę, gdy masz otwartą grę Sim Companies."); return; }
+  if (window.__simplan) { window.__simplan(); return; }
+
+  // ---------- w grze ----------
+  const wez = (s, w = document) => [...w.querySelectorAll(s)];
+  function czytaj() {
+    const m = location.pathname.match(/\/(landscape|headquarters\/(?:overview|accounting|executives|warehouse)|b\/\d+|challenge\/[\w-]+)\/?$/);
+    if (!m) return null;
+    const pr = document.querySelector("#topmenu-profile");
+    const d = { v: 1, s: m[1], t: Date.now(), swiat: ((pr && pr.getAttribute("href")) || "").replace(/^.*company\/(\d+)\/.*$/, "$1"), kasa: (document.querySelector("#money-balance") || {}).innerText || "" };
+    if (d.s === "landscape") {
+      d.bud = wez('a[href*="/b/"]').map((a) => [a.getAttribute("href").replace(/^.*\/b\/(\d+).*$/, "$1"), a.innerText.trim(), wez("[aria-label]", a).map((x) => x.getAttribute("aria-label")).join("|"), wez("img[alt]", a).map((i) => i.alt).filter(Boolean).join("|")]);
+      return d.bud.length ? d : null;
+    }
+    if (d.s === "headquarters/warehouse") { d.mag = wez("[role=link][aria-label]").map((x) => x.getAttribute("aria-label")); return d.mag.length ? d : null; }
+    d.txt = (document.querySelector("#page") || document.body).innerText.slice(0, d.s === "headquarters/accounting" ? 20000 : 8000);
+    return d.txt.length > 150 ? d : null;
+  }
+  // każdy świat gry ma osobne miejsce, Magnaci bez przedrostka
+  const klucz = (d) => (d.swiat === "0" || d.s.startsWith("challenge") ? "" : d.swiat + ":") + d.s;
+  const bezCzasu = (d) => JSON.stringify({ ...d, t: 0, txt: d.txt && d.txt.replace(/\d+:\d\d(:\d\d)?/g, ""), bud: d.bud && d.bud.map((x) => [x[0], x[1].replace(/\d+[a-z]+/g, ""), x[2].replace(/\d+/g, ""), x[3]]) });
+  let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false;
+  const wyslij = () => { try { if (okno && !okno.closed) okno.postMessage({ simplan: 1, zrodlo: "zakladka", d: Object.values(zebrane) }, PLAN_O); } catch { /* karta zamknięta */ } };
+
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:10px;bottom:76px;z-index:99999;max-width:250px;background:#10223a;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35)";
+  document.body.append(box);
+  const maly = (t, tlo) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.style.cssText = "font:600 14px system-ui,sans-serif;padding:9px 12px;border:0;border-radius:8px;cursor:pointer;margin:8px 8px 0 0;color:#fff;background:" + tlo; return b; };
+  function pokaz() {
+    box.textContent = "";
+    if (zwin) { const b = maly("Plan", "#ff7a1a"); b.style.margin = "0"; b.onclick = () => { zwin = false; pokaz(); }; box.style.padding = "0"; box.append(b); return; }
+    box.style.padding = "12px 14px";
+    const sw = (czytaj() || {}).swiat === "2" ? "2:" : "", swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = sw ? "Sim Plan: świat wyzwań" : "Sim Plan czyta firmę"; box.append(t);
+    for (const [s, n] of [[sw + "landscape", "Mapa"], [sw + "headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
+    const b = maly("Pokaż plan", "#c2560a"); b.onclick = () => { okno = window.open(PLAN, "simplan"); }; box.append(b);
+    const z = maly("Zwiń", "#33475f"); z.onclick = () => { zwin = true; pokaz(); }; box.append(z);
+  }
+  window.addEventListener("message", (e) => { if (e.origin === PLAN_O && e.data && e.data.simplan === "prosze") { okno = e.source; wyslij(); } });
+  function krok() {
+    const d = czytaj(); if (!d) return;
+    const j = bezCzasu(d);
+    if (j !== poprz) { poprz = j; return; } // bierzemy dopiero stan, który się nie zmienia, czyli wczytany do końca
+    if (j === wyslane && Date.now() - zebrane[klucz(d)]?.t < 60000) return;
+    if (GM) zebrane = GM_getValue("dane", {});
+    zebrane[klucz(d)] = d; wyslane = j;
+    if (GM) GM_setValue("dane", zebrane);
+    wyslij(); pokaz();
+  }
+  // ceny giełdy świata, w którym jesteś: najwyżej jedno publiczne zapytanie na 5,5 minuty
+  const kiedy = () => (GM ? GM_getValue("ceny_t", 0) : +localStorage.getItem("simplan-ceny") || 0);
+  function pytajWGrze() {
+    const pr = document.querySelector("#topmenu-profile"), sw = /company\/2\//.test((pr && pr.getAttribute("href")) || "") ? 2 : 0;
+    if ((GM && !sw) || document.hidden || Date.now() - kiedy() < PRZERWA) return;
+    if (GM) GM_setValue("ceny_t", Date.now()); else localStorage.setItem("simplan-ceny", Date.now());
+    fetch(TICKER + sw + "/", { credentials: "omit" }).then((o) => o.json()).then((x) => {
+      const c = ceny(x, sw); if (c.length < (sw ? 5 : 50)) return;
+      if (GM) zebrane = GM_getValue("dane", {});
+      zebrane[sw ? "2:ceny" : "ceny"] = { v: 1, s: "ceny", t: Date.now(), swiat: String(sw), c };
+      if (GM) GM_setValue("dane", zebrane);
+      wyslij();
+    }).catch(() => {});
+  }
+  pytajWGrze(); setInterval(pytajWGrze, 60000);
+  window.__simplan = () => { zwin = false; pokaz(); };
+  zwin = GM; pokaz(); krok(); setInterval(krok, 1500);
+})();

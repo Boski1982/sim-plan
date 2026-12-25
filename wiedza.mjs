@@ -89,6 +89,14 @@ await czesc("budowa", async () => {
   return { at: teraz, v };
 });
 
+// ---------- ceny robotów według jakości ----------
+await czesc("roboty", async () => {
+  const v = {};
+  for (const x of (await api("market/vwaps/114")).vwaps) if (+x.resourceId === 114 && licz(x.vwap) > 0) v[+x.quality] = zaokr(licz(x.vwap));
+  if (!v[0]) throw new Error("brak_ceny_robotow");
+  return v;
+});
+
 // ---------- zamówienia rządowe ----------
 await czesc("rzad", async () => {
   const j = await api("government-orders?page_size=12");
