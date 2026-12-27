@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+YMGnH5gHBcaD3yj8nJA69LbrtwmUfVFoZyMwISG160='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5E7vJXYmIVOE9mK+pQyL/4Thb8cIPav8EsP5g+k5fpc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -52,7 +52,7 @@ ol.i{padding-left:22px;margin:0 0 12px}ol.i li{margin-bottom:8px}
 <main>
 <section id="dzis" role="tabpanel">
  <div id="lacz"></div>
- <div class="k cel"><div class="t"><span class="c" id="celt"></span><label class="c">Włączam <select id="hrs" aria-label="Jak długo mają pracować budynki"><option value="auto">do 8:00 lub 22:00</option><option value="8">na 8 h</option><option value="12">na 12 h</option><option value="24">na 24 h</option><option value="48">na 48 h</option></select></label></div><p class="n" id="celn"></p><p class="c" id="celo" style="margin:0"></p><dl class="trzy" id="trzy"></dl><p class="c" id="celp" style="margin:12px 0 0"></p></div>
+ <div class="k cel"><div class="t"><span class="c" id="celt"></span><label class="c">Włączam <select id="hrs" aria-label="Jak długo mają pracować budynki"><option value="auto">do 8:00 lub 22:00</option><option value="auto2">do następnej pory</option><option value="8">na 8 h</option><option value="12">na 12 h</option><option value="24">na 24 h</option><option value="48">na 48 h</option></select></label></div><p class="n" id="celn"></p><p class="c" id="celo" style="margin:0"></p><dl class="trzy" id="trzy"></dl><p class="c" id="celp" style="margin:12px 0 0"></p></div>
  <div id="alarm"></div>
  <h2 id="kh">Co kliknąć w grze</h2><ol class="kr" id="kroki"></ol>
  <div id="nast"></div><div id="rozw"></div><details id="poz"><summary id="pozs"></summary><div><ul class="pr" id="pozl"></ul></div></details>
@@ -287,9 +287,12 @@ function rysSciezka(){const R=SC.L,c=S.b.length?cegly():0;
 // ---------- godziny grania: budynki włączane o 8:00 i 22:00 ----------
 const PORY=[8,22];
 // najbliższa pora od chwili t, odległa o co najmniej m godzin
-const pora=(t,m=0)=>{for(let d=0;d<3;d++)for(const g of PORY){const x=new Date(t);x.setDate(x.getDate()+d);x.setHours(g,0,0,0);if(x-t>=m*G1)return+x}},auto=()=>$('hrs').value==='auto';
+const pora=(t,m=0)=>{for(let d=0;d<3;d++)for(const g of PORY){const x=new Date(t);x.setDate(x.getDate()+d);x.setHours(g,0,0,0);if(x-t>=m*G1)return+x}},auto=()=>$('hrs').value.startsWith('auto');
+// druga pora z listy to stała chwila: gdy pierwsza minie, wracamy do najbliższej, żeby cel sam nie przeskoczył o kolejną
+let cel2=0;
+const cel=()=>{const a=pora(Date.now(),1);if($('hrs').value!=='auto2')return a;if(!cel2)cel2=pora(a,1);if(cel2<=a){cel2=0;$('hrs').value='auto';return a}return cel2};
 // liczymy od pełnych 5 minut i z zapasem 5 minut, żeby ilość nie zmieniała się co chwilę, a budynek skończył przed porą
-const godzin=()=>{if(!auto())return num($('hrs').value)||24;const t=Math.ceil(Date.now()/3e5)*3e5;return(pora(Date.now(),1)-t)/G1-1/12};
+const godzin=()=>{if(!auto())return num($('hrs').value)||24;const t=Math.ceil(Date.now()/3e5)*3e5;return(cel()-t)/G1-1/12};
 // budynek, który teraz pracuje: włączysz go o najbliższej porze po jego końcu, na czas do następnej
 const potemH=(b,H)=>{if(!auto())return H;const s=pora(b.r.e);return(pora(s,1)-s)/G1-1/12},potemT=b=>auto()?pora(b.r.e):b.r.e;
 const doCz=t=>czas(t).replace(/ (?=\S+$)/,' do ');
@@ -301,12 +304,12 @@ function kupione(k){const x=PL&&kupno(PL.kroki).find(x=>x.k==k);if(!x)return;cha
 document.addEventListener('click',e=>{const d=e.target.closest?.('[data-ok],[data-kupione],[data-cof]')?.dataset;if(!d)return;if(d.ok)zrobione(d.ok);else if(d.kupione)kupione(d.kupione);else{cofnij=0;$('undo').click()}});
 // ---------- rysowanie ----------
 function draw(){
- const H=godzin(),p=plan(H),au=auto(),kon=au?pora(Date.now(),1):Date.now()+H*G1,z=S.z,mapa=z.landscape,wiekCen=(Date.now()-at())/G1,I=inwestycje();
+ const H=godzin(),p=plan(H),au=auto(),kon=au?cel():Date.now()+H*G1,z=S.z,mapa=z.landscape,wiekCen=(Date.now()-at())/G1,I=inwestycje();
  wpisz('info',`Ceny: ${esc(czas(at()))}${wiekCen>3?' <b>(stare)</b>':''}${mapa?` · Budynki: ${esc(czas(mapa))}`:''}${S.b.length?` · Gotówka: ${kr(S.cash)}`:''}`);
  wpisz('lacz',!S.b.length?`<div class="k uw"><p><b>Plan jeszcze nie zna Twojej firmy.</b> Połącz go z grą, a sam wczyta budynki, magazyn i gotówkę.</p><button class="g gl" data-idz="firma">Połącz z grą</button></div>`
   :!mapa||Date.now()-mapa>3*G1?`<div class="k uw"><p><b>${mapa?'Budynki czytałem ostatnio: '+esc(czas(mapa))+'.':'Nie wiem, które budynki teraz stoją.'}</b> Żeby plan wiedział, co robić dalej:</p><ol class="i"><li>Kliknij „Otwórz mapę w grze”.</li><li>W grze kliknij „Sim Plan” na pasku zakładek i poczekaj na „✓ Mapa”.</li><li>Kliknij w grze Magazyn, a potem „Pokaż plan”.</li></ol><div class="t">${link(GRA+'landscape/','Otwórz mapę w grze')}<button class="g" data-idz="firma">Jak połączyć</button></div></div>`
   :`<div class="k"><p style="margin:0"><b>Mapa z gry: ${esc(czas(mapa))}.</b> ${p.wolne.length?`${duza(odm(p.wolne.length,'stoi','stoją','stoi'))} ${p.wolne.length} ${odm(p.wolne.length,'budynek','budynki','budynków')}, ${odm(p.zaj.length,'pracuje','pracują','pracuje')} ${p.zaj.length}.`:'Wszystkie budynki pracują.'} Rób kroki po kolei i po każdym kliknij „Zrobione”.${cofnij&&prev?' <button class="lk" data-cof="1">Cofnij ostatnie „Zrobione”</button>':''}</p></div>`);
- PL=p;$('hrs').options[0].textContent=doCz(pora(Date.now(),1));
+ PL=p;{const a=pora(Date.now(),1);$('hrs').options[0].textContent=doCz(a);$('hrs').options[1].textContent=doCz(pora(a,1))}
  // cel
  const n=p.kroki.length;
  $('celt').textContent=au?`Cel: ${doCz(kon)}, czyli ${hm(H)} pracy`:`Cel na ${H} h`;
@@ -615,7 +618,7 @@ $('edycja').addEventListener('click',e=>{const d=e.target.dataset;if(d.xb)change
 $('ab').addEventListener('click',()=>change(()=>S.b.push({i:Math.max(0,...S.b.map(x=>x.i))+1,b:+$('nb').value,l:1,c:100})));
 $('as').addEventListener('click',()=>{const k=+$('ns').value;if(!S.st.some(x=>x.k===k))change(()=>S.st.push({k,q:0,c:0}))});
 $('zapd').value=String([0,3,7,14,30].includes(dniZap)?dniZap:7);$('zapd').addEventListener('input',()=>{dniZap=num($('zapd').value);try{localStorage.setItem('sc-zapas',String(dniZap))}catch{}draw()});
-$('hrs').addEventListener('input',()=>{try{localStorage.setItem('sc-godz2',$('hrs').value)}catch{}draw()});['bld','szuk'].forEach(i=>$(i).addEventListener('input',produkty));
+$('hrs').addEventListener('input',()=>{cel2=0;try{localStorage.setItem('sc-godz2',auto()?'auto':$('hrs').value)}catch{}draw()});['bld','szuk'].forEach(i=>$(i).addEventListener('input',produkty));
 $('list').addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.k)d.lastElementChild.innerHTML=opis(+d.dataset.k)},true);
 const idz=t=>{document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));if(t==='produkty')produkty();if(t==='wyzwanie'){ukladW();swieta()}scrollTo(0,0)};
 document.addEventListener('click',e=>{const d=e.target.closest?.('[data-t],[data-idz],[data-prod]')?.dataset;if(!d)return;if(d.prod){$('bld').value='';$('szuk').value='';idz('produkty');const x=document.querySelector(`#list details[data-k="${d.prod}"]`);if(x){x.open=true;x.scrollIntoView({block:'start'});x.firstElementChild.focus({preventScroll:true})}}else idz(d.t||d.idz)});
