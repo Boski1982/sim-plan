@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sim Plan – łącznik
 // @namespace    https://boski1982.github.io/sim-plan/
-// @version      1.1.0
+// @version      1.2.0
 // @description  Czyta ekran gry Sim Companies i podaje dane do Sim Plan w tej samej przeglądarce. Niczego nie klika.
 // @match        https://www.simcompanies.com/*
 // @match        https://boski1982.github.io/sim-plan/*
@@ -47,11 +47,11 @@
   // ---------- w grze ----------
   const wez = (s, w = document) => [...w.querySelectorAll(s)];
   const glowny = () => /company\/0\//.test((document.querySelector("#topmenu-profile") || { getAttribute() {} }).getAttribute("href") || "");
-  function czytaj() {
+  function czytaj(wyz) {
     const m = location.pathname.match(/\/(landscape|headquarters\/(?:overview|accounting|executives|warehouse)|b\/\d+)\/?$/);
     if (!m) return null;
     const pr = document.querySelector("#topmenu-profile");
-    if (!glowny()) return null; // świat wyzwań: zasady rankingu zabraniają automatów, więc nic tam nie czytamy
+    if (!glowny() && !wyz) return null; // w wyzwaniu czytamy tylko raz, po kliknięciu gracza
     const d = { v: 1, s: m[1], t: Date.now(), swiat: ((pr && pr.getAttribute("href")) || "").replace(/^.*company\/(\d+)\/.*$/, "$1"), kasa: (document.querySelector("#money-balance") || {}).innerText || "" };
     if (d.s === "landscape") {
       d.bud = wez('a[href*="/b/"]').map((a) => [a.getAttribute("href").replace(/^.*\/b\/(\d+).*$/, "$1"), a.innerText.trim(), wez("[aria-label]", a).map((x) => x.getAttribute("aria-label")).join("|"), wez("img[alt]", a).map((i) => i.alt).filter(Boolean).join("|")]);
@@ -61,7 +61,7 @@
     d.txt = (document.querySelector("#page") || document.body).innerText.slice(0, d.s === "headquarters/accounting" ? 20000 : 8000);
     return d.txt.length > 150 ? d : null;
   }
-  const klucz = (d) => d.s;
+  const klucz = (d) => (d.wyz ? "wyz:" : "") + d.s;
   const bezCzasu = (d) => JSON.stringify({ ...d, t: 0, txt: d.txt && d.txt.replace(/\d+:\d\d(:\d\d)?/g, ""), bud: d.bud && d.bud.map((x) => [x[0], x[1].replace(/\d+[a-z]+/g, ""), x[2].replace(/\d+/g, ""), x[3]]) });
   let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false, swiat = null;
   const wyslij = () => { try { if (okno && !okno.closed) okno.postMessage({ simplan: 1, zrodlo: "zakladka", d: Object.values(zebrane) }, PLAN_O); } catch { /* karta zamknięta */ } };
@@ -86,7 +86,8 @@
     box.style.padding = "12px 14px";
     const swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = glowny() ? "Sim Plan czyta firmę" : "Plan wyzwania"; box.append(t); swiat = glowny();
-    if (!swiat) { const p = document.createElement("div"); p.textContent = "Zasady wyzwania zabraniają automatów, więc tu niczego nie czytam. Postęp wpiszesz na stronie planu."; box.append(p); }
+    if (!swiat) { const p = document.createElement("div"); p.textContent = "Otwórz mapę wyzwania i kliknij przycisk. Odczytam tylko budynki i poziomy, jeden raz."; box.append(p);
+      const w = maly("Wczytaj budynki", "#c2560a"); w.onclick = () => { const d = czytaj(true); if (!d || !/^(landscape|b\/\d+)$/.test(d.s)) { p.textContent = "Nie widzę budynków. Otwórz mapę wyzwania i kliknij jeszcze raz."; return; } d.wyz = 1; if (GM) zebrane = GM_getValue("dane", {}); zebrane[klucz(d)] = d; if (GM) GM_setValue("dane", zebrane); okno = window.open(PLAN + "#wyzwanie", "simplan"); setTimeout(wyslij, 800); setTimeout(wyslij, 2500); }; box.append(w); }
     else for (const [s, n] of [["landscape", "Mapa"], ["headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
     const b = maly(swiat ? "Pokaż plan" : "Pokaż plan wyzwania", "#c2560a"); b.onclick = () => { okno = window.open(swiat ? PLAN : PLAN + "#wyzwanie", "simplan"); }; box.append(b);
     const z = maly("Zwiń", "#33475f"); z.onclick = () => { zwin = true; pokaz(); }; box.append(z);
