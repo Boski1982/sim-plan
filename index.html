@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LSODH77AiIfBdp4hlQYQP+/ccVm092K5xLAylP2tnu8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YikpCgFltVObaHsRC1IUiKC+wG7a5kH+WJSkEhdWNiY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -393,7 +393,7 @@ function wyzwanie(){
 // plan na „The Big Contract” policzony raz z zasad, tempa i cen świata wyzwań (25.12.2026)
 const CHW={"id":"christmas-contract","tytul":"The Big Contract","koniec":1799683200000,"czas":3,"prod":2,"cel":[[144,14800],[67,14800],[150,600],[140,870]],"top":[57993,58036,58044,58419,59091,60002,60077,61634,62974,63028]};
 const chw=()=>W.wyzw?.cel?.length&&W.wyzw.koniec>Date.now()?W.wyzw:CHW;
-const STARTW=[['Pauza','Kliknij pauzę. Ustaw wszystko spokojnie, praca ruszy po wznowieniu.'],['Zburz 2 budynki','Sklep spożywczy i Farmę. Kopalnia zostaje, bo minerałów nie da się tu kupić.'],['Zbuduj na 4 wolnych działkach','2 × Zakład przetwórstwa żywności i 2 × Szkółka leśna.'],['Kup surowce','74 000 prądu, 10 900 wody, 7400 chemikaliów, 1480 plastiku, 1850 aluminium, 7400 szkła, 435 mleka, 870 cukru, 8700 kakao. Razem ok. $430 tys.'],['Wznów','Od tej chwili idzie zegar. Od razu włącz kroki 6–9.'],['Kopalnia','3700 minerałów, ok. 3 h 25 min.'],['Fabryka','Ulepsz do 3 (2 h). Potem 14 800 × Świąteczna niespodzianka, a po niej 14 800 × Ozdoba świąteczna.'],['Zakłady: czekolada','Wszystkie ulepsz do 2 (stary 2 h, nowe z budową 4 h). Stary zrobi 316 szt., nowe po 277 szt.'],['Szkółki: drzewa, razem 600','Wszystkie trzy ulepsz do 4 (stara 4 h, nowe z budową 4 h 40 min). Partia rośnie 20 minut. Od razu włączaj następną i nie czekaj na wyższą jakość.'],['Gdy odbierzesz minerały','Zburz Kopalnię, postaw tam Szkółkę leśną i ulepsz ją do 3.']];
+const STARTW=[['Pauza','Kliknij pauzę. Ustaw wszystko spokojnie, praca ruszy po wznowieniu.'],['Zburz 2 budynki','Sklep spożywczy i Farmę. Kopalnia zostaje, bo minerałów nie da się tu kupić.'],['Zbuduj na 4 wolnych działkach','2 × Zakład przetwórstwa żywności i 2 × Szkółka leśna.'],['Gotówka','Zostaw ok. $430 tys. na surowce. Nie kupuj na zapas, gra dokupi brakujące, gdy włączysz produkcję.'],['Wznów','Od tej chwili idzie zegar. Od razu włącz kroki 6–9.'],['Kopalnia','3700 minerałów, ok. 3 h 25 min.'],['Fabryka','Ulepsz do 3 (2 h). Potem 14 800 × Świąteczna niespodzianka, a po niej 14 800 × Ozdoba świąteczna.'],['Zakłady: czekolada','Wszystkie ulepsz do 2 (stary 2 h, nowe z budową 4 h). Stary zrobi 316 szt., nowe po 277 szt.'],['Szkółki: drzewa, razem 600','Wszystkie trzy ulepsz do 4 (stara 4 h, nowe z budową 4 h 40 min). Partia rośnie 20 minut. Od razu włączaj następną i nie czekaj na wyższą jakość.'],['Gdy odbierzesz minerały','Zburz Kopalnię, postaw tam Szkółkę leśną i ulepsz ją do 3.']];
 // postęp wpisuje gracz, bo zasady wyzwania zabraniają automatów
 let PO={};try{const j=JSON.parse(localStorage.getItem('sc-postep')||'null');if(j&&typeof j==='object')PO=j}catch{}
 const zegar=m=>{m=Math.round(m);return`${Math.floor(m/60)} h ${m%60} min`};
@@ -472,13 +472,12 @@ function rysPostep(){const c=chw(),p=postep(c),brak=c.cel.some(([k,n])=>rec[k]&&
  const burzL=R.burz?R.zb.slice(0,Math.max(0,R.nowe.filter(x=>!x.po).length-Math.floor(p.wd||0))):[],stoi=p.b.filter(x=>R.G[x.b]?!R.G[x.b].W&&!R.nowe.some(y=>y.po===x.b):!burzL.includes(x)&&!R.nowe.some(y=>y.po===x.b));
  if(burzL.length)TERAZ.unshift({n:'Zburz',rob:`${burzL.map(x=>esc(bud(x))).join(', ')}.`,pot:'Zwolni to działki na nowe budynki.'});
  const dok=surW(brakSur.map(([i,q])=>[esc(nm(i)),`${nf(q)} szt.`]));
- if(p.gt&&brakSur.length)TERAZ.push({n:'Dokup surowce',rob:'Kup na giełdzie wyzwania to, czego brakuje do końca.',pot:`Odjąłem zapasy z magazynu wczytane ${esc(czas(p.gt))}.`,dod:dok});
  wpisz('pow',`${c.koniec<=Date.now()?'<div class="k uw"><p style="margin:0"><b>To wyzwanie już się skończyło.</b></p></div>':''}${celW(zegar(h*60),`Skończysz z czasem między ${zegar(p.min+h*60)} a ${zegar(wynik)}, ${m<=c.top.length?`ostrożnie licząc ok. ${m}. miejsce`:'raczej poza pierwszą dziesiątką'}.`)}
- ${!p.gt&&brakSur.length&&p.kasa>0?`<div class="k uw"><p style="margin:0"><b>Wczytaj też Magazyn z wyzwania.</b> Otwórz go w grze, kliknij „Sim Plan”, a potem „Wczytaj wyzwanie”. Nie wiem, czy masz już surowce, więc odkładam na nie ok. ${kr(R.sur)}. Jeśli je masz, plan będzie szybszy.</p></div>`:''}
+ ${brakSur.length&&R.sur>=1e3?`<div class="k uw"><p style="margin:0"><b>Zostaw ok. ${kr(R.sur)} na surowce, nie wydaj ich na ulepszenia.</b> Nie kupuj na zapas. Gdy włączysz produkcję, gra sama pokaże „Kup brakujące”.${p.gt?'':' Masz już część surowców? Wczytaj Magazyn z wyzwania, a kwota spadnie.'}</p></div>`:''}
  ${listaW('Kliknij teraz',TERAZ)||'<h2>Kliknij teraz</h2><div class="k"><p style="margin:0"><b>Nic. Wszystkie budynki pracują.</b> Wróć, gdy skończy pierwszy z listy niżej.</p></div>'}
  ${listaW('Później',POZNIEJ)}
  ${stoi.length?`<p class="c">Tych nie ruszaj, nic więcej nie muszą robić: ${stoi.map(x=>esc(bud(x))).join(', ')}.</p>`:''}
- ${!p.gt&&brakSur.length?`<details><summary>Surowce potrzebne do końca</summary><div><p class="c">To wszystko razem, bo nie znam Twojego magazynu. Otwórz Magazyn w wyzwaniu i kliknij „Wczytaj wyzwanie”, a odejmę to, co masz.</p>${dok}</div></details>`:''}
+ ${brakSur.length?`<details><summary>Ile surowców zużyjesz do końca</summary><div><p class="c">Tylko do wglądu. ${p.gt?`Odjąłem zapasy z magazynu wczytane ${esc(czas(p.gt))}.`:'Nie znam Twojego magazynu, więc to wszystko razem.'}</p>${dok}</div></details>`:''}
  ${alt&&alt.h<h*.97?`<div class="k uw"><p style="margin:0"><b>Szybciej: ok. ${zegar(alt.h*60)} do końca,</b> gdy zburzysz niepotrzebne budynki (${R.zb.map(x=>esc(D.B[x.b].n)).join(', ')}). Tracisz wtedy wyróżnienie za ich zachowanie. Jeśli chcesz, zaznacz niżej „Mogę burzyć”.</p></div>`:''}
  <details><summary>Skąd te liczby</summary><div><p>Budowa i ulepszenia będą kosztować ok. ${kr(koszt)}, według cen z Magnatów. ${bez>h*1.02&&bez<Infinity?`Bez żadnych ulepszeń trwałoby to ${zegar(bez*60)}. `:''}Szacunek zakłada pracę bez przerw, a górna granica ma 10% zapasu. Najlepszy ma ${zegar(c.top[0]/60)}, dziesiąty ${zegar(c.top[c.top.length-1]/60)}.</p></div></details>`)}
 const wierszP=x=>`<div class="e"><b>${esc(D.B[x.b].n)}</b><label>Poziom<input data-bl="${x.i}" type="number" min="1" max="20" inputmode="numeric" placeholder="?"></label><label>Zajęty, min<input data-bz="${x.i}" type="number" min="0" inputmode="numeric" placeholder="0"></label><button class="g" type="button" data-bx="${x.i}" aria-label="Usuń: ${esc(D.B[x.b].n)}">Usuń</button></div>`;
@@ -491,8 +490,8 @@ $('poi').addEventListener('input',e=>{if(e.target.id==='pbn')return;const p=post
 $('poi').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;const p=postep(chw());if(d.pr)PO={ot:p.ot};else if(d.bx)p.b=p.b.filter(x=>x.i!=d.bx);else if(d.bd)p.b.push({i:Math.max(0,...p.b.map(x=>x.i))+1,b:+$('pbn').value,l:0,z:0,u:1});else return;postep(chw());zapiszP();polaP();rysPostep()});
 const zapiszP=()=>{try{localStorage.setItem('sc-postep',JSON.stringify(PO))}catch{}};
 const startK=()=>{const F=esc(D.B[48].n),Z=esc(D.B[11].n),K=esc(D.B[40].n),L=esc(D.B[51].n);return listaW('Kliknij teraz, po kolei',[
- {n:'Pauza',rob:'Kliknij pauzę w wyzwaniu.',pot:'Budujesz i kupujesz spokojnie, zegar ruszy po wznowieniu.'},
- {n:'Sprawdź i kup surowce',rob:'Kup wszystko z tej listy na giełdzie wyzwania.',pot:'Razem ok. $430 tys. Jeśli czegoś nie ma na giełdzie, niczego nie burz.',dod:surW([['Prąd','74 000'],['Woda','10 900'],['Kakao','8700'],['Chemikalia','7400'],['Szkło','7400'],['Aluminium','1850'],['Plastik','1480'],['Cukier','870'],['Mleko','435']])},
+ {n:'Pauza',rob:'Kliknij pauzę w wyzwaniu.',pot:'Budujesz spokojnie, zegar ruszy po wznowieniu.'},
+ {n:'Gotówka',rob:'Zostaw ok. $430 tys. na surowce.',pot:'Nie kupuj ich na zapas. Gdy włączysz produkcję, gra sama pokaże „Kup brakujące”.'},
  {n:'Zburz 2 budynki',rob:'Zburz Sklep spożywczy i Farmę.',pot:'Kopalni nie burz, bo minerałów nie da się tu kupić.'},
  {n:'Zbuduj na 4 działkach',rob:`Postaw 2 × ${Z} i 2 × ${L}.`},
  {n:'Wznów',rob:'Wznów grę i od razu ustaw budynki z listy niżej.'}])+listaW('Do jakiego poziomu i co robi',[
