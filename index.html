@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R3FxGBRh7uCObUkrf9DeyRlMXQa9YnHyKuqCvz/1Teg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LSODH77AiIfBdp4hlQYQP+/ccVm092K5xLAylP2tnu8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -398,7 +398,9 @@ const STARTW=[['Pauza','Kliknij pauzę. Ustaw wszystko spokojnie, praca ruszy po
 let PO={};try{const j=JSON.parse(localStorage.getItem('sc-postep')||'null');if(j&&typeof j==='object')PO=j}catch{}
 const zegar=m=>{m=Math.round(m);return`${Math.floor(m/60)} h ${m%60} min`};
 // lista zaczyna się pusta: budynki wczytuje mapa wyzwania albo dodaje gracz (u = dodany ręcznie)
-function postep(c){if(PO.id!==c.id)PO={id:c.id,zr:{},min:0,ot:PO.ot};PO.b=(Array.isArray(PO.b)?PO.b:[]).filter(x=>D.B[x?.b]&&(x.l>0||x.g||x.u));PO.zr||={};return PO}
+function postep(c){if(PO.id!==c.id)PO={id:c.id,zr:{},min:0,ot:PO.ot};PO.b=(Array.isArray(PO.b)?PO.b:[]).filter(x=>D.B[x?.b]&&(x.l>0||x.g||x.u));PO.zr||={};
+ // mapa nie podała, co robi budynek: jeśli do celu może robić tylko jedną rzecz, to właśnie ją
+ PO.b.forEach(x=>{if(!(x.g&&x.z>0)||x.up||x.w||x.inny||x.b===51)return;const K=[...new Set([...c.cel.map(([k])=>k),...nieSpr(c)])].filter(k=>rec[k]?.b===x.b);if(K.length===1)Object.assign(x,{w:1,k:K[0],q:Math.round(x.z/60*x.l*naPoziom(c,K[0]))})});return PO}
 // prod to premia w procentach, a średnia pensja w tym świecie to 700 (u Magnatów 655); sprawdzone w grze: Fabryka 3 robi 14 800 ozdób w 8 h 58 min
 const naPoziom=(c,k)=>rec[k].h*(655/700)**D.B[rec[k].b].s*(1+c.prod/100)*c.czas;
 // surowce, których giełda wyzwania nie sprzedaje, więc trzeba je zrobić samemu
@@ -415,19 +417,21 @@ function czasTypu(c,L,W1,bezB){if(!(W1>0))return 0;if(!L.length)return Infinity;
 function tanio(c,L,W1,T){const cel=new Map(L.map(x=>[x,x.l])),suma=()=>L.reduce((s,x)=>s+zdola(c,x,cel.get(x),T),0);
  for(let g=0;g<200;g++){const br=W1-suma();if(br<=1e-6)return cel;let B=null;for(const x of L){const o=cel.get(x),v0=zdola(c,x,o,T),k0=budKoszt(x,o);for(let l=o+1;l<=20;l++){const v=zdola(c,x,l,T)-v0;if(v<=1e-6)continue;const w=Math.min(v,br)/Math.max(1,budKoszt(x,l)-k0);if(!B||w>B.w)B={x,l,w}}}if(!B)break;cel.set(B.x,B.l)}
  L.forEach(x=>cel.set(x,najP(c,x,T)[0]));return cel}
-function planWyz(c,p,burz0){const burz=burz0||c.id===CHW.id&&p.b.length>0&&!(p.b.some(x=>x.b===37)&&p.b.some(x=>x.b===43)&&p.b.some(x=>x.b===40)),G={},grupa=b=>G[b]||={b,L:[],W:0,P:[]};c.cel.filter(([k])=>rec[k]).forEach(([k,n])=>{const x=grupa(rec[k].b),zo=Math.max(0,Math.ceil(n-(p.zr[k]||0)-wTrakcie(c,p,k)));if(zo){x.P.push([k,zo]);x.W+=x.b===51?zo:zo/naPoziom(c,k)}});
+// odczyt kilka minut po starcie partii zaniża jej wielkość; tak mały brak nie jest prawdziwy
+const zDrobne=(c,p,k,br,n)=>br<=n*.1&&br<=p.b.reduce((s,x)=>s+(x.w&&x.k===k&&x.b!==51?x.l*naPoziom(c,k)*(p.min||0)/60:0),0)+1?0:br;
+function planWyz(c,p,burz0){const burz=burz0||c.id===CHW.id&&p.b.length>0&&!(p.b.some(x=>x.b===37)&&p.b.some(x=>x.b===43)&&p.b.some(x=>x.b===40)),G={},grupa=b=>G[b]||={b,L:[],W:0,P:[]};c.cel.filter(([k])=>rec[k]).forEach(([k,n])=>{const x=grupa(rec[k].b),zo=zDrobne(c,p,k,Math.max(0,Math.ceil(n-(p.zr[k]||0)-wTrakcie(c,p,k))),n);if(zo){x.P.push([k,zo]);x.W+=x.b===51?zo:zo/naPoziom(c,k)}});
  // własny surowiec musi być gotowy, zanim ruszy produkt, który go potrzebuje; to, co już się robi, ma go w sobie
  const wl={};Object.values(G).forEach(g=>g.P.forEach(([k,zo])=>{const r=zo;trzeba(c,k).forEach(([i,q])=>{const w=wl[i]||={q:0,g,W:0};w.q+=r*q;w.W+=r/naPoziom(c,k)})}));
- Object.entries(wl).forEach(([i,w])=>{const q=Math.ceil(w.q-(p.mag?.[i]||0)-wTrakcie(c,p,+i));if(q>0){const x=grupa(rec[i].b);x.P.push([+i,q]);x.W+=q/naPoziom(c,+i);x.dla=w}});
+ Object.entries(wl).forEach(([i,w])=>{const q=zDrobne(c,p,+i,Math.max(0,Math.ceil(w.q-(p.mag?.[i]||0)-wTrakcie(c,p,+i))),w.q);if(q>0){const x=grupa(rec[i].b);x.P.push([+i,q]);x.W+=q/naPoziom(c,+i);x.dla=w}});
  Object.values(G).forEach(g=>g.P.sort((a,z)=>trzeba(c,a[0]).length-trzeba(c,z[0]).length));
  const B=p.b.filter(x=>x.l>0),zb=[],zaj=[];let wolne=Math.floor(p.wd||0);B.forEach(x=>{if(G[x.b])G[x.b].L.push(x);else if(burz&&x.z>0)zaj.push(x);else{zb.push(x);if(burz)wolne++}});const T=Object.values(G).filter(x=>x.W>0).sort((a,z)=>!!a.dla-!!z.dla),nowe=[];
  const po=(x,poz)=>{if(!x.dla||x.dla.g===x)return 0;const l=x.dla.g.L.reduce((s,y)=>s+poz(y),0);return l?x.dla.W/l:0},licz=()=>T.forEach(x=>x.T=czasTypu(c,x.L,x.W)+po(x,y=>x.dla.g.T<Infinity?najP(c,y,x.dla.g.T)[0]:y.l)),bez=Math.max(0,...T.map(x=>czasTypu(c,x.L,x.W,1)+po(x,y=>y.l)));licz();
  for(let i=0;i<wolne&&T.length;i++){const x=T.reduce((a,z)=>z.T>a.T?z:a),n={i:'n'+i,b:x.b,l:0,z:0,nowy:1},t1=x.T;x.L.push(n);licz();if(!(x.T<t1*.99)){x.L.pop();licz();break}nowe.push(n)}
  if(burz)[...T.filter(x=>x.dla&&x.T<Infinity).flatMap(m=>{const t0=czasTypu(c,m.L,m.W);return m.L.filter(y=>!y.nowy).map(y=>[y,t0,m])}),...zaj.map(y=>[y,y.z/60,null])].forEach(([y,t0,m])=>{const R=T.filter(x=>x!==m);if(!R.length)return;const x=R.reduce((a,z)=>z.T>a.T?z:a),n={i:'p'+y.i,b:x.b,l:0,z:Math.ceil(t0*60)+2,nowy:1,po:y.b,pk:m?m.P[0][0]:y.k},t1=x.T;x.L.push(n);licz();if(x.T<t1*.99)nowe.push(n);else{x.L.pop();licz()}});
- // z gotówki zostaje na pensje i, gdy znamy magazyn, na brakujące surowce
- const poz=p.b.reduce((s,x)=>s+x.l,0),pens=T.reduce((s,x)=>s+(x.b===51?x.W/c.czas:x.W)*345*c.czas*D.B[x.b].s,0)*(1+(poz+10)/170),br={};if(p.gt)T.forEach(x=>x.P.forEach(([k,zo])=>rec[k].i.forEach(([i,q])=>{if(!nieSpr(c).includes(i))br[i]=(br[i]||0)+zo*q})));const sur=Object.entries(br).reduce((s,[i,q])=>s+Math.max(0,q-(p.mag?.[i]||0))*(P()[i]||0),0),lim=Math.max(1,(p.kasa||0)-pens-sur);
+ // z gotówki zostaje na pensje i na brakujące surowce; bez odczytu magazynu zakładamy, że trzeba je dopiero kupić
+ const poz=p.b.reduce((s,x)=>s+x.l,0),pens=T.reduce((s,x)=>s+(x.b===51?x.W/c.czas:x.W)*345*c.czas*D.B[x.b].s,0)*(1+(poz+10)/170),br={};T.forEach(x=>x.P.forEach(([k,zo])=>rec[k].i.forEach(([i,q])=>{if(!nieSpr(c).includes(i))br[i]=(br[i]||0)+zo*q})));const sur=Object.entries(br).reduce((s,[i,q])=>s+Math.max(0,q-(p.mag?.[i]||0))*(P()[i]||0),0),lim=Math.max(1,(p.kasa||0)-pens-sur);
  let h=Math.max(0,...p.b.filter(x=>x.w).map(x=>x.z/60),...T.map(x=>x.T)),cel=new Map,koszt=0;if(h<Infinity)for(let i=0;i<400;i++){cel=new Map;let ok=true;T.forEach(x=>{const H=h-po(x,y=>cel.get(y)??y.l),m=tanio(c,x.L,x.W,H);m.forEach((l,y)=>cel.set(y,l));if(x.L.reduce((s,y)=>s+zdola(c,y,m.get(y),H),0)<x.W*.999)ok=false});koszt=[...cel].reduce((s,[x,l])=>s+budKoszt(x,l),0);if(ok&&(!(p.kasa>0)||koszt<=lim||koszt===0))break;h*=1.01}
- return{burz,G,T,h,bez,cel,koszt,zb,nowe:nowe.filter(x=>cel.get(x)>0)}}
+ return{sur,burz,G,T,h,bez,cel,koszt,zb,nowe:nowe.filter(x=>cel.get(x)>0)}}
 // jedna karta to jeden budynek: poziom teraz i docelowy, jedna czynność, a reszta drobno pod spodem
 const poziomW=(a,b)=>`<span class="lv">${a>0?b>a?`teraz ${a} → do ${b}`:`poziom ${a}, zostaje`:`nowy → do ${b}`}</span>`;
 const kartaW=x=>`<li class="k"><div class="t"><b>${x.ile>1?`${x.ile} × `:''}${x.n}</b>${x.lv||''}</div><p class="rob">${x.rob}</p>${x.pot?`<p class="c" style="margin:0">${x.pot}</p>`:''}${x.dod||''}</li>`;
@@ -470,6 +474,7 @@ function rysPostep(){const c=chw(),p=postep(c),brak=c.cel.some(([k,n])=>rec[k]&&
  const dok=surW(brakSur.map(([i,q])=>[esc(nm(i)),`${nf(q)} szt.`]));
  if(p.gt&&brakSur.length)TERAZ.push({n:'Dokup surowce',rob:'Kup na giełdzie wyzwania to, czego brakuje do końca.',pot:`Odjąłem zapasy z magazynu wczytane ${esc(czas(p.gt))}.`,dod:dok});
  wpisz('pow',`${c.koniec<=Date.now()?'<div class="k uw"><p style="margin:0"><b>To wyzwanie już się skończyło.</b></p></div>':''}${celW(zegar(h*60),`Skończysz z czasem między ${zegar(p.min+h*60)} a ${zegar(wynik)}, ${m<=c.top.length?`ostrożnie licząc ok. ${m}. miejsce`:'raczej poza pierwszą dziesiątką'}.`)}
+ ${!p.gt&&brakSur.length&&p.kasa>0?`<div class="k uw"><p style="margin:0"><b>Wczytaj też Magazyn z wyzwania.</b> Otwórz go w grze, kliknij „Sim Plan”, a potem „Wczytaj wyzwanie”. Nie wiem, czy masz już surowce, więc odkładam na nie ok. ${kr(R.sur)}. Jeśli je masz, plan będzie szybszy.</p></div>`:''}
  ${listaW('Kliknij teraz',TERAZ)||'<h2>Kliknij teraz</h2><div class="k"><p style="margin:0"><b>Nic. Wszystkie budynki pracują.</b> Wróć, gdy skończy pierwszy z listy niżej.</p></div>'}
  ${listaW('Później',POZNIEJ)}
  ${stoi.length?`<p class="c">Tych nie ruszaj, nic więcej nie muszą robić: ${stoi.map(x=>esc(bud(x))).join(', ')}.</p>`:''}
@@ -635,7 +640,7 @@ const licz=s=>{const m=String(s??'').replace(/[\s\u00a0\u202f]/g,'').replace('�
 const trwa=s=>{let t=0;for(const[,n,j]of String(s).matchAll(/(\d+)\s*(d|g|h|m|s)/gi))t+=n*{d:DOBA,g:G1,h:G1,m:6e4,s:1e3}[j.toLowerCase()];return t};
 const wiersze=t=>String(t).split('\n').map(s=>s.trim()).filter(Boolean);
 const zMapy=d=>d.bud.map(([g,txt,lab,alt])=>{const m=String(lab).split('|').map(x=>x.match(/^(.+?):\s*(.+?),\s*(.+)$/)).find(x=>x&&bn(x[1]));let kind=null,l=null,r={t:'wolny'};
-  if(m){kind=bn(m[1]);const e=trwa(m[3]);r={t:/aktualiz|ulepsz|rozbud|budow|robot/i.test(m[2])?'upg':/sprzeda/i.test(m[2])?'sell':'prod',e:d.t+e};const p=String(alt).split('|').map(x=>pn(x.replace(/^Odbierz\s+/i,''))).find(Boolean);if(p)r.k=p}
+  if(m){kind=bn(m[1]);const e=trwa(m[3]);r={t:/aktualiz|ulepsz|rozbud|budow|robot/i.test(m[2])?'upg':/sprzeda/i.test(m[2])?'sell':'prod',e:d.t+e};const p=String(alt).split('|').map(x=>pn(x.replace(/^Odbierz\s+/i,''))).find(Boolean)||pn(m[2]);if(p)r.k=p}
   else{kind=wiersze(txt).map(bn).find(Boolean);const q=String(txt).match(/(?:LVL|LV|POZ[A-Z]*)\.?\s*(\d+)/i);if(q)l=+q[1];const p=String(alt).split('|').map(x=>/^Odbierz\s/i.test(x)&&pn(x.replace(/^Odbierz\s+/i,''))).find(Boolean);if(p)r={t:'wolny',k:p,o:1}}
   const lx=String(txt+' '+lab).match(/(?:LVL|LV|POZIOM|POZ)\.?\s*(\d+)/i);return{g:+g,kind,l,r,lx:lx?+lx[1]:null}}).filter(x=>x.kind&&x.g);
 function mapa(d){
@@ -662,7 +667,7 @@ function mapaWyz(d){const c=chw(),p=postep(c),m=e=>e>d.t?Math.ceil((e-d.t)/6e4):
  const bylo={...p.zr};ekranWyz(d,c,p);
  // ta sama partia: ten sam produkt, krótszy czas do końca i licznik celu bez zmian; wtedy znamy jej pełną wielkość z pierwszego odczytu
  const partia=(s,x,z,l)=>{const lv=l||s?.l||0,r=Math.round(z/60*lv*naPoziom(c,x.r.k));return s?.w&&s.k===x.r.k&&z<=s.z&&(bylo[s.k]||0)===(p.zr[s.k]||0)?Math.max(s.q||0,r):r};
- p.b=L.map((x,i)=>{const s=st[i]?.b===x.kind?st[i]:null,up=x.r.t==='upg',l=x.l??x.lx;return{i:i+1,g:x.g,b:x.kind,l:Math.min(20,l!==null?l+(up?1:0):s?.l?s.l+(up&&!s.up?1:0):0),z:m(x.r.e||0),...(up?{up:1}:{}),...(x.r.t==='prod'&&x.r.e>d.t&&(x.r.k?c.cel.some(([k])=>k===x.r.k)||nieSpr(c).includes(x.r.k):x.kind===51)?{w:1,...(x.r.k?{k:x.r.k,q:partia(s,x,m(x.r.e||0),l)}:{})}:{})}});
+ p.b=L.map((x,i)=>{const s=st[i]?.b===x.kind?st[i]:null,up=x.r.t==='upg',l=x.l??x.lx;return{i:i+1,g:x.g,b:x.kind,l:Math.min(20,l!==null?l+(up?1:0):s?.l?s.l+(up&&!s.up?1:0):0),z:m(x.r.e||0),...(up?{up:1}:{}),...(x.r.t==='prod'&&x.r.e>d.t&&(x.r.k?c.cel.some(([k])=>k===x.r.k)||nieSpr(c).includes(x.r.k):x.kind===51)?{w:1,...(x.r.k?{k:x.r.k,q:partia(s,x,m(x.r.e||0),l)}:{})}:x.r.k?{inny:1}:{})}});
  const ka=String(d.kasa||'').replace(/\D/g,'');if(ka)p.kasa=Math.max(1,+ka);p.sk=d.ekran?0:1;p.mt=d.t;return true}
 function budynek(d){const b=S.b.find(x=>x.g===+d.s.slice(2));if(!b)return false;const w=wiersze(d.txt),l=w.map(x=>x.match(/^POZIOM\s+(\d+)$/i)).find(Boolean),p=d.txt.match(/Pensje:?\s*\$([\d\s\u00a0\u202f]+)\/h/i),q=w.map(x=>x.match(/^Jakość\s+(\d+)$/i)).find(Boolean),i=w.findIndex((x,j)=>/^PRODUKCJA$/i.test(x)&&pn(w[j+1])),co=i>=0?pn(w[i+1]):null;
  if(l){b.l=+l[1];delete b.np}
