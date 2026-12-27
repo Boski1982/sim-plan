@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sim Plan – łącznik
 // @namespace    https://boski1982.github.io/sim-plan/
-// @version      1.0.0
+// @version      1.1.0
 // @description  Czyta ekran gry Sim Companies i podaje dane do Sim Plan w tej samej przeglądarce. Niczego nie klika.
 // @match        https://www.simcompanies.com/*
 // @match        https://boski1982.github.io/sim-plan/*
@@ -63,7 +63,7 @@
   }
   const klucz = (d) => d.s;
   const bezCzasu = (d) => JSON.stringify({ ...d, t: 0, txt: d.txt && d.txt.replace(/\d+:\d\d(:\d\d)?/g, ""), bud: d.bud && d.bud.map((x) => [x[0], x[1].replace(/\d+[a-z]+/g, ""), x[2].replace(/\d+/g, ""), x[3]]) });
-  let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false;
+  let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false, swiat = null;
   const wyslij = () => { try { if (okno && !okno.closed) okno.postMessage({ simplan: 1, zrodlo: "zakladka", d: Object.values(zebrane) }, PLAN_O); } catch { /* karta zamknięta */ } };
 
   const box = document.createElement("div");
@@ -85,9 +85,10 @@
     if (zwin) { const b = maly("Plan", "#ff7a1a"); b.style.margin = "0"; b.onclick = () => { zwin = false; pokaz(); }; box.style.padding = "0"; box.append(b); return; }
     box.style.padding = "12px 14px";
     const swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = glowny() ? "Sim Plan czyta firmę" : "Sim Plan czyta tylko Magnatów"; box.append(t);
-    for (const [s, n] of [["landscape", "Mapa"], ["headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
-    const b = maly("Pokaż plan", "#c2560a"); b.onclick = () => { okno = window.open(PLAN, "simplan"); }; box.append(b);
+    const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = glowny() ? "Sim Plan czyta firmę" : "Plan wyzwania"; box.append(t); swiat = glowny();
+    if (!swiat) { const p = document.createElement("div"); p.textContent = "Zasady wyzwania zabraniają automatów, więc tu niczego nie czytam. Postęp wpiszesz na stronie planu."; box.append(p); }
+    else for (const [s, n] of [["landscape", "Mapa"], ["headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
+    const b = maly(swiat ? "Pokaż plan" : "Pokaż plan wyzwania", "#c2560a"); b.onclick = () => { okno = window.open(swiat ? PLAN : PLAN + "#wyzwanie", "simplan"); }; box.append(b);
     const z = maly("Zwiń", "#33475f"); z.onclick = () => { zwin = true; pokaz(); }; box.append(z);
   }
   window.addEventListener("message", (e) => { if (e.origin === PLAN_O && e.data && e.data.simplan === "prosze") { okno = e.source; wyslij(); } });
@@ -114,5 +115,5 @@
   }
   pytajWGrze(); setInterval(pytajWGrze, 60000);
   window.__simplan = () => { zwin = false; pokaz(); };
-  zwin = GM; pokaz(); krok(); setInterval(krok, 1500);
+  zwin = GM; pokaz(); krok(); setInterval(() => { if (glowny() !== swiat && !zwin) pokaz(); krok(); }, 1500);
 })();

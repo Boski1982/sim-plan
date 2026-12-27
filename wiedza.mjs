@@ -149,6 +149,14 @@ await czesc("rynek", async () => {
   if (Object.keys(v).length < 60) throw new Error("za_malo_cen");
   return v;
 });
+// ---------- trwające wyzwanie w grze: cel, koniec i najlepsze czasy ----------
+await czesc("wyzw", async () => {
+  const j = await api("../../challenges");
+  const c = j.challenges.find((x) => Date.parse(x.startDate) <= teraz && Date.parse(x.endDate) > teraz);
+  if (!c) return { koniec: 0, cel: [] };
+  const g = c.goal, cel = g.resources?.length ? g.resources.map((r) => [r.resourceId, r.amount]) : [[g.resourceId, g.target]];
+  return { id: c.id, tytul: c.title, koniec: Date.parse(c.endDate), czas: licz(c.timeAcceleration) || 1, prod: licz(c.productionModifier) || 1, cel, top: (c.finishers || []).slice(0, 10).map((x) => x.durationSeconds) };
+});
 w.at = teraz; w.bledy = bledy;
 fs.writeFileSync(PLIK, JSON.stringify(w));
 console.log(`Zapytań: ${zapytan}, rozmiar: ${Math.round(fs.statSync(PLIK).size / 1024)} KB, błędy: ${bledy.join(", ") || "brak"}`);
