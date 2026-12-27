@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YikpCgFltVObaHsRC1IUiKC+wG7a5kH+WJSkEhdWNiY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-el4w5J1y2SSDWIMsAVYi/MIRrZqA8E/iyCWAX2YY+f8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -400,7 +400,7 @@ const zegar=m=>{m=Math.round(m);return`${Math.floor(m/60)} h ${m%60} min`};
 // lista zaczyna się pusta: budynki wczytuje mapa wyzwania albo dodaje gracz (u = dodany ręcznie)
 function postep(c){if(PO.id!==c.id)PO={id:c.id,zr:{},min:0,ot:PO.ot};PO.b=(Array.isArray(PO.b)?PO.b:[]).filter(x=>D.B[x?.b]&&(x.l>0||x.g||x.u));PO.zr||={};
  // mapa nie podała, co robi budynek: jeśli do celu może robić tylko jedną rzecz, to właśnie ją
- PO.b.forEach(x=>{if(!(x.g&&x.z>0)||x.up||x.w||x.inny||x.b===51)return;const K=[...new Set([...c.cel.map(([k])=>k),...nieSpr(c)])].filter(k=>rec[k]?.b===x.b);if(K.length===1)Object.assign(x,{w:1,k:K[0],q:Math.round(x.z/60*x.l*naPoziom(c,K[0]))})});return PO}
+ PO.b.forEach(x=>{if(x.g&&x.up&&x.l>0)while(x.l<20&&budCzas(c,{b:x.b,l:x.l-1},x.l)*60+3<x.z)x.l++;if(!(x.g&&x.z>0)||x.up||x.w||x.inny||x.b===51)return;const K=[...new Set([...c.cel.map(([k])=>k),...nieSpr(c)])].filter(k=>rec[k]?.b===x.b);if(K.length===1)Object.assign(x,{w:1,k:K[0],q:Math.round(x.z/60*x.l*naPoziom(c,K[0]))})});return PO}
 // prod to premia w procentach, a średnia pensja w tym świecie to 700 (u Magnatów 655); sprawdzone w grze: Fabryka 3 robi 14 800 ozdób w 8 h 58 min
 const naPoziom=(c,k)=>rec[k].h*(655/700)**D.B[rec[k].b].s*(1+c.prod/100)*c.czas;
 // surowce, których giełda wyzwania nie sprzedaje, więc trzeba je zrobić samemu
@@ -663,10 +663,12 @@ function mapaWyz(d){const c=chw(),p=postep(c),m=e=>e>d.t?Math.ceil((e-d.t)/6e4):
  if(/^b\/\d+$/.test(d.s)){const b=p.b.find(x=>x.g===+d.s.slice(2)),l=String(d.txt||'').match(/POZIOM\s+(\d+)/i);if(!b||!l)return false;b.l=Math.min(20,+l[1]);return true}
  if(d.s!=='landscape'||!Array.isArray(d.bud))return false;const L=zMapy(d);if(!L.length)return false;
  const uz=new Set,wez=f=>{const x=p.b.find(x=>!uz.has(x)&&f(x));if(x)uz.add(x);return x},st=L.map(x=>wez(y=>y.g===x.g));L.forEach((x,i)=>st[i]||=wez(y=>!y.g&&y.b===x.kind));
- const bylo={...p.zr};ekranWyz(d,c,p);
+ const bylo={...p.zr},min0=p.min;ekranWyz(d,c,p);
+ // mapa nie pokazuje poziomu przy ulepszaniu: nowe ulepszenie poznajemy po tym, że do końca zostało więcej, niż powinno, a poziom po tym, ile może trwać
+ const minelo=p.zo?Math.max(0,p.min-min0):0,poUlep=(s,x,z)=>{let l=s?.l||0;if(!l)return 0;if(!s.up||z>s.z-minelo+3)l++;while(l<20&&budCzas(c,{b:x.kind,l:l-1},l)*60+3<z)l++;return l};
  // ta sama partia: ten sam produkt, krótszy czas do końca i licznik celu bez zmian; wtedy znamy jej pełną wielkość z pierwszego odczytu
  const partia=(s,x,z,l)=>{const lv=l||s?.l||0,r=Math.round(z/60*lv*naPoziom(c,x.r.k));return s?.w&&s.k===x.r.k&&z<=s.z&&(bylo[s.k]||0)===(p.zr[s.k]||0)?Math.max(s.q||0,r):r};
- p.b=L.map((x,i)=>{const s=st[i]?.b===x.kind?st[i]:null,up=x.r.t==='upg',l=x.l??x.lx;return{i:i+1,g:x.g,b:x.kind,l:Math.min(20,l!==null?l+(up?1:0):s?.l?s.l+(up&&!s.up?1:0):0),z:m(x.r.e||0),...(up?{up:1}:{}),...(x.r.t==='prod'&&x.r.e>d.t&&(x.r.k?c.cel.some(([k])=>k===x.r.k)||nieSpr(c).includes(x.r.k):x.kind===51)?{w:1,...(x.r.k?{k:x.r.k,q:partia(s,x,m(x.r.e||0),l)}:{})}:x.r.k?{inny:1}:{})}});
+ p.b=L.map((x,i)=>{const s=st[i]?.b===x.kind?st[i]:null,up=x.r.t==='upg',l=x.l??x.lx;return{i:i+1,g:x.g,b:x.kind,l:Math.min(20,l!==null?l+(up?1:0):up?poUlep(s,x,m(x.r.e||0)):s?.l||0),z:m(x.r.e||0),...(up?{up:1}:{}),...(x.r.t==='prod'&&x.r.e>d.t&&(x.r.k?c.cel.some(([k])=>k===x.r.k)||nieSpr(c).includes(x.r.k):x.kind===51)?{w:1,...(x.r.k?{k:x.r.k,q:partia(s,x,m(x.r.e||0),l)}:{})}:x.r.k?{inny:1}:{})}});
  const ka=String(d.kasa||'').replace(/\D/g,'');if(ka)p.kasa=Math.max(1,+ka);p.sk=d.ekran?0:1;p.mt=d.t;return true}
 function budynek(d){const b=S.b.find(x=>x.g===+d.s.slice(2));if(!b)return false;const w=wiersze(d.txt),l=w.map(x=>x.match(/^POZIOM\s+(\d+)$/i)).find(Boolean),p=d.txt.match(/Pensje:?\s*\$([\d\s\u00a0\u202f]+)\/h/i),q=w.map(x=>x.match(/^Jakość\s+(\d+)$/i)).find(Boolean),i=w.findIndex((x,j)=>/^PRODUKCJA$/i.test(x)&&pn(w[j+1])),co=i>=0?pn(w[i+1]):null;
  if(l){b.l=+l[1];delete b.np}
