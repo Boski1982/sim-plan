@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sim Plan – łącznik
 // @namespace    https://boski1982.github.io/sim-plan/
-// @version      1.2.0
+// @version      1.3.0
 // @description  Czyta ekran gry Sim Companies i podaje dane do Sim Plan w tej samej przeglądarce. Niczego nie klika.
 // @match        https://www.simcompanies.com/*
 // @match        https://boski1982.github.io/sim-plan/*
@@ -61,6 +61,8 @@
     d.txt = (document.querySelector("#page") || document.body).innerText.slice(0, d.s === "headquarters/accounting" ? 20000 : 8000);
     return d.txt.length > 150 ? d : null;
   }
+  // surowy wycinek ekranu wyzwania: rozbiera go strona planu, więc poprawki odczytu nie wymagają nowego przycisku
+  const zrzut = (s) => wez(s).filter((e) => !(e.parentElement && e.parentElement.closest(s))).map((r) => { const o = []; (function id(n, g) { if (o.length > 400) return; if (n.nodeType === 3) { const x = n.data.trim(); if (x) o.push([g, x.slice(0, 200)]); return; } if (n.nodeType !== 1 || /^(STYLE|SCRIPT)$/.test(n.nodeName)) return; const a = {}; for (const k of ["href", "aria-label", "alt", "src", "role"]) { const v = n.getAttribute(k); if (v) a[k] = v.slice(0, 200); } const c = (String(n.getAttribute("class") || "").match(/test-[\w-]+/g) || []).join(" "); if (c) a.klasa = c; if (Object.keys(a).length) o.push([g, n.nodeName, a]); n.childNodes.forEach((x) => id(x, g + 1)); })(r, 0); return o; });
   const klucz = (d) => (d.wyz ? "wyz:" : "") + d.s;
   const bezCzasu = (d) => JSON.stringify({ ...d, t: 0, txt: d.txt && d.txt.replace(/\d+:\d\d(:\d\d)?/g, ""), bud: d.bud && d.bud.map((x) => [x[0], x[1].replace(/\d+[a-z]+/g, ""), x[2].replace(/\d+/g, ""), x[3]]) });
   let zebrane = GM ? GM_getValue("dane", {}) : {}, poprz = "", wyslane = "", okno = null, zwin = false, swiat = null;
@@ -86,8 +88,8 @@
     box.style.padding = "12px 14px";
     const swiezy = (s) => zebrane[s] && Date.now() - zebrane[s].t < 36e5, godz = (s) => new Date(zebrane[s].t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     const t = document.createElement("div"); t.style.fontWeight = "700"; t.textContent = glowny() ? "Sim Plan czyta firmę" : "Plan wyzwania"; box.append(t); swiat = glowny();
-    if (!swiat) { const p = document.createElement("div"); p.textContent = "Otwórz mapę wyzwania i kliknij przycisk. Odczytam tylko budynki i poziomy, jeden raz."; box.append(p);
-      const w = maly("Wczytaj budynki", "#c2560a"); w.onclick = () => { const d = czytaj(true); if (!d || !/^(landscape|b\/\d+)$/.test(d.s)) { p.textContent = "Nie widzę budynków. Otwórz mapę wyzwania i kliknij jeszcze raz."; return; } d.wyz = 1; if (GM) zebrane = GM_getValue("dane", {}); zebrane[klucz(d)] = d; if (GM) GM_setValue("dane", zebrane); okno = window.open(PLAN + "#wyzwanie", "simplan"); setTimeout(wyslij, 800); setTimeout(wyslij, 2500); }; box.append(w); }
+    if (!swiat) { const p = document.createElement("div"); p.textContent = "Otwórz mapę wyzwania albo Magazyn i kliknij przycisk. Odczytam jeden raz to, co widać."; box.append(p);
+      const w = maly("Wczytaj wyzwanie", "#c2560a"); w.onclick = () => { const d = czytaj(true); if (!d || !/^(landscape|headquarters\/warehouse|b\/\d+)$/.test(d.s)) { p.textContent = "Nic tu nie widzę. Otwórz mapę wyzwania albo Magazyn i kliknij jeszcze raz."; return; } d.wyz = 1; d.ekran = { pas: zrzut('a[href*="/challenge"]'), mapa: zrzut('a[href*="/b/"],[class*="test-construction"],[class*="test-building"]') }; if (GM) zebrane = GM_getValue("dane", {}); zebrane[klucz(d)] = d; if (GM) GM_setValue("dane", zebrane); okno = window.open(PLAN + "#wyzwanie", "simplan"); setTimeout(wyslij, 800); setTimeout(wyslij, 2500); }; box.append(w); }
     else for (const [s, n] of [["landscape", "Mapa"], ["headquarters/warehouse", "Magazyn"]]) { const p = document.createElement("div"); p.textContent = swiezy(s) ? "✓ " + n + " " + godz(s) : "→ kliknij: " + n; box.append(p); }
     const b = maly(swiat ? "Pokaż plan" : "Pokaż plan wyzwania", "#c2560a"); b.onclick = () => { okno = window.open(swiat ? PLAN : PLAN + "#wyzwanie", "simplan"); }; box.append(b);
     const z = maly("Zwiń", "#33475f"); z.onclick = () => { zwin = true; pokaz(); }; box.append(z);
