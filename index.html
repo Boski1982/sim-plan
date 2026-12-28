@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><title>Sim Plan</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sF0venT2w8c3gtmxA9P0qGe8UKg47nl5WxFTcPEvUpI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b69UPwDzKqsStxke2AKX9htzITK0Rpam8K5F6JHakEc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://raw.githubusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -404,6 +404,7 @@ let PO={};try{const j=JSON.parse(localStorage.getItem('sc-postep')||'null');if(j
 const zegar=m=>{m=Math.round(m);return`${Math.floor(m/60)} h ${m%60} min`};
 // lista zaczyna się pusta: budynki wczytuje mapa wyzwania albo dodaje gracz (u = dodany ręcznie)
 function postep(c){if(PO.id!==c.id)PO={id:c.id,zr:{},min:0,ot:PO.ot};PO.b=(Array.isArray(PO.b)?PO.b:[]).filter(x=>D.B[x?.b]&&(x.l>0||x.g||x.u));PO.zr||={};
+ if(PO.gt>PO.mt&&PO.mag)c.cel.forEach(([k,n])=>{const m=Math.min(n,PO.mag[k]||0);if(m>(PO.zr[k]||0)){PO.zm||={...PO.zr};PO.zr[k]=m}});
  // mapa nie podała, co robi budynek: jeśli do celu może robić tylko jedną rzecz, to właśnie ją
  PO.b.forEach(x=>{if(x.g&&x.up&&x.l>0)while(x.l<20&&budCzas(c,{b:x.b,l:x.l-1},x.l)*60+3<x.z)x.l++;if(!(x.g&&x.z>0)||x.up||x.w||x.inny||x.b===51)return;const K=[...new Set([...c.cel.map(([k])=>k),...nieSpr(c)])].filter(k=>rec[k]?.b===x.b);if(K.length===1)Object.assign(x,{w:1,k:K[0],q:Math.round(x.z/60*x.l*naPoziom(c,K[0]))})});return PO}
 // prod to premia w procentach, a średnia pensja w tym świecie to 700 (u Magnatów 655); sprawdzone w grze: Fabryka 3 robi 14 800 ozdób w 8 h 58 min
@@ -415,7 +416,7 @@ const budCzas=(c,x,L)=>{let s=0;for(let i=x.l;i<L;i++)s+=Math.max(1,i);return s*
 // ile zrobi budynek do chwili T, gdy najpierw podniesiemy go do poziomu L; szkółka oddaje całe partie, reszta liczy się w godzinach jednego poziomu
 const zdola=(c,x,L,T)=>{const h=T-(x.z||0)/60-budCzas(c,x,L);return h<=0||L<1?0:x.b===51?Math.floor(h*c.czas+1e-6)*L:h*L};
 // ile sztuk wyjdzie z partii, która teraz trwa (q = wielkość partii zapamiętana z wcześniejszego odczytu)
-const wTrakcie=(c,p,k)=>p.b.reduce((s,x)=>s+(x.ok===k?x.oq||0:0)+(!x.w||(x.k||150)!==k?0:x.b===51?x.l:Math.max(x.q||0,x.z/60*x.l*naPoziom(c,k))),0);
+const wTrakcie=(c,p,k)=>Math.max(0,-Math.max(0,(p.zr[k]||0)-(p.zm?.[k]??p.zr[k]??0))+p.b.reduce((s,x)=>s+(x.ok===k?x.oq||0:0)+(!x.w||(x.k||150)!==k?0:x.b===51?x.l:Math.max(x.q||0,x.z/60*x.l*naPoziom(c,k))),0));
 const najP=(c,x,T)=>{let B=[x.l,zdola(c,x,x.l,T)];for(let L=x.l+1;L<=20;L++){const v=zdola(c,x,L,T);if(v>B[1]*1.0001)B=[L,v]}return B};
 function czasTypu(c,L,W1,bezB){if(!(W1>0))return 0;if(!L.length)return Infinity;const ok=T=>L.reduce((s,x)=>s+(bezB?zdola(c,x,x.l,T):najP(c,x,T)[1]),0)>=W1-1e-6;let a=0,z=2000;if(!ok(z))return Infinity;for(let i=0;i<40;i++){const m=(a+z)/2;ok(m)?z=m:a=m}return z}
 // najtańsze ulepszenia, przy których wszystko skończy się przed T
@@ -465,7 +466,7 @@ function nocW(c,p,R,H=doRana()){const M=H*60,q={...p,zr:{...p.zr},mag:{...p.mag}
 // cztery produkty z celem: zrobione, w robocie, do odebrania i w magazynie
 function celeP(c,p){const suma=(k,f)=>Math.round(p.b.reduce((s,x)=>s+f(x,k),0)),C=c.cel.filter(([k])=>rec[k]).map(([k,n])=>{const zr=Math.min(n,p.zr[k]||0),od=suma(k,(x,k)=>x.ok===k?x.oq||0:0),czeka=p.b.some(x=>x.ok===k),rob=Math.round(wTrakcie(c,p,k))-od,m=p.gt?p.mag?.[k]||0:0,I=[rob>0?`robi się ok. ${nf(rob)}`:'',czeka?`do odebrania${od?` ok. ${nf(od)}`:''}`:'',m?`w magazynie ${nf(m)}`:''].filter(Boolean);
   return`<div style="margin-bottom:12px"><div class="t"><b>${esc(nm(k))}</b><strong>${zr>=n?'zrobione':`${nf(zr)} z ${nf(n)}`}</strong></div><div class="pas"><i style="width:${zr?Math.max(1,zr/n*100):0}%"></i></div>${I.length?`<p class="c" style="margin:0">${duza(I.join(', '))}</p>`:''}</div>`}).join('');
- wpisz('poc',`<div class="k"><h3 style="margin-top:0">Cel: wyprodukuj</h3>${C}<p class="c" style="margin:0">${p.mt?`Licznik z paska na górze gry, odczyt ${esc(czas(p.mt))}. Magazyn: ${p.gt?`odczyt ${esc(czas(p.gt))}${p.mt-p.gt>36e5?' <b>(stary, wczytaj go ponownie)</b>':''}`:'jeszcze niewczytany'}. Coś się nie zgadza? Wczytaj mapę, a potem Magazyn.`:'Wczytaj wyzwanie, a wpiszę tu Twój postęp.'}</p></div>`)}
+ wpisz('poc',`<div class="k"><h3 style="margin-top:0">Cel: wyprodukuj</h3>${C}<p class="c" style="margin:0">${p.mt?`Licznik celu: odczyt ${esc(czas(Math.max(p.pt||p.mt,c.cel.some(([k])=>p.gt>p.mt&&p.mag?.[k]>0&&p.mag[k]===p.zr[k])?p.gt:0)))}. Budynki: ${esc(czas(p.mt))}${p.gt-p.mt>6e5?' <b>(stare, wczytaj mapę)</b>':''}. Magazyn: ${p.gt?`${esc(czas(p.gt))}${p.mt-p.gt>36e5?' <b>(stary, wczytaj go ponownie)</b>':''}`:'jeszcze niewczytany'}. Coś się nie zgadza? Wczytaj mapę, a potem Magazyn.`:'Wczytaj wyzwanie, a wpiszę tu Twój postęp.'}</p></div>`)}
 function rysPostep(){const c=chw(),p=postep(c);celeP(c,p);const brak=c.cel.some(([k,n])=>rec[k]&&(p.zr[k]||0)<n);
  if(swiezaP(c,p)){wpisz('pow',`${celW('18 h 20 min',`Zaczynasz od zera. Najlepszy ma ${zegar(c.top[0]/60)}, dziesiąty ${zegar(c.top[c.top.length-1]/60)}.`)}${wieczor()?'<div class="k uw"><p style="margin:0"><b>Zacznij rano.</b> Przez pierwsze godziny trzeba często klikać, a w nocy budynki by stały i zegar by uciekał.</p></div>':''}${startK()}`);return}
  if(!brak){wpisz('pow',`<div class="k cel"><span class="c">${esc(c.tytul)}</span><p class="n">cel zrobiony</p><p class="c" style="margin:0">Twój czas: ${zegar(p.min)}.</p></div>`);return}
@@ -685,11 +686,11 @@ function ekranWyz(d,c,p){const E=d.ekran,ls=x=>Array.isArray(x)?x.filter(Array.i
  p.wd=ls(E.mapa).filter(el=>/test-construction-slot/.test(el[0]?.[2]?.klasa)&&el[0][2].role==='button').length;p.wo=1}
 // mapa wyzwania, jeden odczyt po kliknięciu gracza
 function mapaWyz(d){const c=chw(),p=postep(c),m=e=>e>d.t?Math.ceil((e-d.t)/6e4):0;
- if(d.s==='headquarters/warehouse'){if(!Array.isArray(d.mag))return false;const o={};d.mag.forEach(t=>{const m=String(t).match(/^(.+), ilość ([\d\s\u00a0\u202f]+),/i),k=m&&pn(m[1]);if(k)o[k]=(o[k]||0)+licz(m[2])});p.mag=o;p.gt=d.t;return true}
+ if(d.s==='headquarters/warehouse'){if(!Array.isArray(d.mag))return false;const o={};d.mag.forEach(t=>{const m=String(t).match(/^(.+), ilość ([\d\s\u00a0\u202f]+),/i),k=m&&pn(m[1]);if(k)o[k]=(o[k]||0)+licz(m[2])});p.mag=o;p.gt=d.t;const s={wd:p.wd,wo:p.wo,po:p.po,zo:p.zo};p.mm??=p.min;p.zm||={...p.zr};ekranWyz(d,c,p);if(p.po)p.pt=d.t;p.wd=s.wd;p.wo=s.wo;if(!p.po){p.po=s.po;p.zo=s.zo}return true}
  if(/^b\/\d+$/.test(d.s)){const b=p.b.find(x=>x.g===+d.s.slice(2)),l=String(d.txt||'').match(/POZIOM\s+(\d+)/i);if(!b||!l)return false;b.l=Math.min(20,+l[1]);return true}
  if(d.s!=='landscape'||!Array.isArray(d.bud))return false;const L=zMapy(d);if(!L.length)return false;
  const uz=new Set,wez=f=>{const x=p.b.find(x=>!uz.has(x)&&f(x));if(x)uz.add(x);return x},st=L.map(x=>wez(y=>y.g===x.g));L.forEach((x,i)=>st[i]||=wez(y=>!y.g&&y.b===x.kind));
- const bylo={...p.zr},min0=p.min;ekranWyz(d,c,p);
+ const bylo={...(p.zm||p.zr)},min0=p.mm??p.min;ekranWyz(d,c,p);p.zm={...p.zr};p.mm=p.min;if(p.po)p.pt=d.t;
  // mapa nie pokazuje poziomu przy ulepszaniu: nowe ulepszenie poznajemy po tym, że do końca zostało więcej, niż powinno, a poziom po tym, ile może trwać
  const minelo=p.zo?Math.max(0,p.min-min0):0,poUlep=(s,x,z)=>{let l=s?.l||0;if(!l)return 0;if(!s.up||z>s.z-minelo+3)l++;while(l<20&&budCzas(c,{b:x.kind,l:l-1},l)*60+3<z)l++;return l};
  // ta sama partia: ten sam produkt, krótszy czas do końca i licznik celu bez zmian; wtedy znamy jej pełną wielkość z pierwszego odczytu
